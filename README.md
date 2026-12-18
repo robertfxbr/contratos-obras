@@ -2,7 +2,7 @@
 
 API pública de consulta a contratos de obras da Prefeitura de Curitiba. Os contratos são extraídos do diário oficial, classificados com PLN e guardados em PostgreSQL.
 
-**Em construção.** Pronto até aqui: a coleta dos diários e a extração dos campos. Ainda não há banco, classificador nem API.
+**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos e o banco, com busca textual. Ainda não há classificador nem API.
 
 ## Fonte
 
@@ -18,6 +18,20 @@ python -m contratos_obras resumo
 A coleta usa a internet, baixa até três diários por vez e guarda os textos em `dados/`. A API cai com frequência. Se algum diário falhar, rode o mesmo comando: só o que falta é baixado.
 
 De cada extrato saem objeto, tipo, número, contrato original, órgão, contratada, CNPJ, modalidade, processo, data de assinatura e valor. Campo que o diário não publica fica vazio. "Até R$" é teto, marcado à parte, e não deve ser somado como gasto.
+
+## Banco
+
+Requer Docker, ou um PostgreSQL 15 ou mais novo com o endereço em `DATABASE_URL`.
+
+```bash
+docker compose up -d --wait
+python -m contratos_obras carregar
+python -m contratos_obras buscar "reforma de escola"
+```
+
+A carga cria as tabelas e pode ser repetida: a segunda vez não insere nada. Com os diários de 2026 até 15/12, são 1.797 contratos e 1.662 aditivos, apostilamentos e rescisões, em tabelas separadas. **Não some as duas:** o valor do aditivo costuma ser o do contrato já alterado.
+
+Só 95 das alterações estão ligadas a um contrato, porque a maioria mexe em contrato de anos anteriores, fora da base. As regras e os limites estão em [docs/fase-2.md](docs/fase-2.md).
 
 ## Avaliação
 
@@ -35,12 +49,13 @@ Requer Python 3.11 ou mais novo.
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
+docker compose up -d --wait
 ruff check .
 ruff format --check .
 pytest
 ```
 
-Os testes não usam a internet. Os de download sobem um servidor na própria máquina.
+Os testes não usam a internet. Os de download sobem um servidor na própria máquina, e os do banco criam um banco à parte no PostgreSQL e o apagam no fim.
 
 ## Origem do código
 

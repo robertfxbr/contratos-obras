@@ -13,7 +13,7 @@ def chave(texto: str) -> str:
     return " ".join(re.sub(r"[^A-Z0-9]+", " ", sem_acento.upper()).split())
 
 
-# O diário tem 171 grafias para estes órgãos, quase todas com a secretaria junto do município.
+# O diário tem 170 grafias para estes órgãos, quase todas com a secretaria junto do município.
 # Quem assina o contrato é o município, e é a numeração dele que vale: daí um órgão só.
 ORGAOS = {
     "MUNICIPIO DE CURITIBA": "Município de Curitiba",

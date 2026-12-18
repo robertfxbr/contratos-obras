@@ -14,6 +14,7 @@ python -m contratos_obras resumo
 | Diários | 186 |
 | Extratos únicos | 3619 |
 | Com termo de obra no objeto | 264 |
+| Com termo de obra, e que alteram outro contrato | 78 |
 | Valor é teto (Até R$) | 1747 |
 | Parecem ser com pessoa física | 160 |
 
@@ -53,6 +54,8 @@ As regras corrigidas foram comparadas com as anteriores nos 3.619 extratos do an
 - 7 ficaram vazios, porque o extrato não publica um valor global que a regra consiga separar.
 
 Os 13 casos antigos tinham sido cortados pelo projeto de origem. Agora usam o texto que o fatiador deste projeto produz. A troca mostrou que o IPPUC herdava, no cabeçalho, o número do contrato publicado logo antes.
+
+A Fase 2 corrigiu mais um erro, que os casos conferidos não mostravam: prorrogações e extinções lidas como contrato novo. Está em [fase-2.md](fase-2.md).
 
 ## Quem conferiu
 
