@@ -83,6 +83,6 @@ Ao procurar contratos publicados depois do próprio aditivo, apareceram três. E
 
 ## Limites conhecidos
 
-- **Republicação:** quando um contrato sai de novo com uma correção, o texto muda e os dois ficam na base. São 22 contratos assim, em 45 linhas. A API precisa tratar isso antes de somar valores.
+- **Republicação:** quando um contrato sai de novo com uma correção, o texto muda e os dois ficam na base. São 22 números repetidos com o mesmo órgão e a mesma contratada, em 45 linhas. A [Fase 4](fase-4.md#contrato-republicado) marca quais são republicação.
 - **Data impossível:** 3 extratos trazem assinatura depois da publicação. É erro do diário, e a data ficou como saiu.
 - **FAS com barra:** "7056/01" e "322/01" parecem aditivos pelo número, mas o texto se apresenta como contrato. Ficaram como contrato.

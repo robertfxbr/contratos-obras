@@ -65,12 +65,12 @@ O CI reprova se o F1 macro da regra no teste ficar abaixo de 0,78. A primeira me
 | Categoria | Contratos de 2026 |
 |---|---|
 | `obra_nova` | 23 |
-| `reforma_manutencao` | 124 |
-| `infraestrutura_viaria` | 36 |
-| `projeto_engenharia` | 32 |
-| `nao_obra` | 1577 |
+| `reforma_manutencao` | 139 |
+| `infraestrutura_viaria` | 31 |
+| `projeto_engenharia` | 31 |
+| `nao_obra` | 1568 |
 
-Os contratos rotulados guardam o rótulo, com `classificado_por` igual a `rotulo`. Os demais recebem a regra, com `palavras-chave`. `versao_classificador` muda sozinha quando a regra ou os rótulos mudam.
+Os contratos rotulados guardam o rótulo, com `classificado_por` igual a `rotulo`. O mesmo vale para os que só diferem deles em números, e são 326 ao todo. A tabela inclui os contratos republicados. Os demais recebem a regra, com `palavras-chave`. `versao_classificador` muda sozinha quando a regra ou os rótulos mudam.
 
 ## A amostra
 

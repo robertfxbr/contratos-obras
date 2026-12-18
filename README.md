@@ -2,7 +2,7 @@
 
 API pública de consulta a contratos de obras da Prefeitura de Curitiba. Os contratos são extraídos do diário oficial, classificados com PLN e guardados em PostgreSQL.
 
-**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos, o banco com busca textual e a classificação. Ainda não há API.
+**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos, o banco com busca textual, a classificação e a API, que por enquanto roda só na própria máquina.
 
 ## Fonte
 
@@ -33,6 +33,8 @@ A carga cria as tabelas e pode ser repetida: a segunda vez não insere nada. Com
 
 Só 95 das alterações estão ligadas a um contrato, porque a maioria mexe em contrato de anos anteriores, fora da base. As regras e os limites estão em [docs/fase-2.md](docs/fase-2.md).
 
+Dos contratos, 16 foram publicados de novo com alguma correção. A API mostra e soma só a publicação que vale.
+
 ## Classificação
 
 ```bash
@@ -45,6 +47,22 @@ Cada contrato vira `obra_nova`, `reforma_manutencao`, `infraestrutura_viaria`, `
 **Os rótulos foram dados por um modelo de linguagem, o Claude.** Uma pessoa conferiu 53 dos 282 e, antes de ver o rótulo, concordou em 26. Os outros 229 não têm conferência humana. O mesmo modelo escreveu a regra, o que a favorece na comparação. A categoria mais fraca é `obra_nova`, com F1 de 0,53 em 7 casos.
 
 O relatório completo está em [avaliacao/classificacao.md](avaliacao/classificacao.md), e as decisões em [docs/fase-3.md](docs/fase-3.md).
+
+## API
+
+```bash
+python -m contratos_obras servir
+```
+
+Abra `http://localhost:8000/docs`. Os campos já vêm preenchidos com um exemplo. Também dá para chamar direto:
+
+```bash
+curl "http://localhost:8000/contratos?categoria=reforma_manutencao&busca=escola"
+curl "http://localhost:8000/resumo?categoria=infraestrutura_viaria"
+curl -o obras.xlsx "http://localhost:8000/contratos.xlsx?categoria=obra_nova"
+```
+
+A API só lê. Ela separa valor fechado de teto e aceita 60 pedidos por minuto de cada endereço. **Nenhum valor prova pagamento:** o diário publica o contrato, e não o gasto. Os endpoints, as decisões e os limites estão em [docs/fase-4.md](docs/fase-4.md).
 
 ## Avaliação da extração
 
