@@ -15,6 +15,10 @@ from contratos_obras.extracao.fatiar import Bloco
 
 CAMPOS = tuple(f.name for f in fields(Extrato))
 ACERTO, ERROU, FALTOU, INVENTOU = "acerto", "errou", "faltou", "inventou"
+TITULOS = {
+    "conferencia": "Casos novos, que não orientaram as regras",
+    "desenvolvimento": "Casos que orientaram as regras",
+}
 
 
 @dataclass(frozen=True)
@@ -24,6 +28,7 @@ class Caso:
     texto: str
     cabecalho: str
     esperado: dict  # campo que ainda não foi conferido fica de fora do dicionário
+    origem: str = "conferencia"
 
 
 @dataclass
@@ -93,17 +98,8 @@ def _celula(valor: object) -> str:
     return texto if len(texto) <= 120 else f"{texto[:117]}..."
 
 
-def relatorio(placar: Placar) -> str:
+def _tabela(placar: Placar) -> list[str]:
     linhas = [
-        "# Avaliação da extração",
-        "",
-        "Gerado por `python -m contratos_obras avaliar --escrever`. Não edite à mão.",
-        "",
-        f"- Casos no gabarito: **{placar.casos}**",
-        f"- Acerto geral, somando os campos conferidos: **{placar.taxa_geral:.1%}**",
-        "",
-        "## Acerto por campo",
-        "",
         "| Campo | Acerto | Acertos / conferidos | Errou | Faltou | Inventou |",
         "|---|---|---|---|---|---|",
     ]
@@ -114,20 +110,38 @@ def relatorio(placar: Placar) -> str:
             f"| `{campo}` | {acerto} | {c[ACERTO]}/{c.total()} "
             f"| {c[ERROU]} | {c[FALTOU]} | {c[INVENTOU]} |"
         )
-    linhas += [
+    return linhas
+
+
+def relatorio(casos: list[Caso]) -> str:
+    """Uma tabela por origem: só os casos de conferência medem o que a regra faz em texto novo."""
+    linhas = [
+        "# Avaliação da extração",
+        "",
+        "Gerado por `python -m contratos_obras avaliar --escrever`. Não edite à mão.",
         "",
         "**Errou**: extraiu um valor diferente. **Faltou**: estava no texto e saiu vazio. "
         "**Inventou**: o texto não trazia e saiu preenchido.",
-        "",
-        "## Erros",
-        "",
     ]
-    if placar.erros:
-        linhas += ["| Caso | Campo | Tipo | Esperado | Obtido |", "|---|---|---|---|---|"]
+    for origem, titulo in TITULOS.items():
+        placar = medir([caso for caso in casos if caso.origem == origem])
+        if not placar.casos:
+            continue
         linhas += [
-            f"| `{caso}` | `{campo}` | {tipo} | {_celula(esperado)} | {_celula(obtido)} |"
-            for caso, campo, tipo, esperado, obtido in placar.erros
+            "",
+            f"## {titulo}",
+            "",
+            f"{placar.casos} casos, **{placar.taxa_geral:.1%}** de acerto somando os campos.",
+            "",
+            *_tabela(placar),
+            "",
         ]
-    else:
-        linhas.append("Nenhum nos campos conferidos.")
+        if placar.erros:
+            linhas += ["| Caso | Campo | Tipo | Esperado | Obtido |", "|---|---|---|---|---|"]
+            linhas += [
+                f"| `{caso}` | `{campo}` | {tipo} | {_celula(esperado)} | {_celula(obtido)} |"
+                for caso, campo, tipo, esperado, obtido in placar.erros
+            ]
+        else:
+            linhas.append("Nenhum erro nos campos conferidos.")
     return "\n".join(linhas) + "\n"

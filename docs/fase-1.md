@@ -27,14 +27,25 @@ A tabela por campo, com os erros, está em [avaliacao/relatorio.md](../avaliacao
 python -m contratos_obras avaliar --escrever
 ```
 
-**O resultado de hoje não prova que a extração generaliza.** São 13 casos, todos do diário de 06/08/2026, e eu os olhei enquanto escrevia as regras. Faltam ainda 30 casos conferidos à mão, e é neles que a medida passa a valer.
+| Grupo | Casos | Acerto somando os campos |
+|---|---|---|
+| Casos novos, que não orientaram as regras | 30 | 97,4% |
+| Casos que orientaram as regras | 13 | 99,5% |
 
-## Os 30 casos de conferência
+O número que conta é o primeiro. Os campos mais fracos nos casos novos são valor (27 de 30), número, contratada e "Até R$" (28 de 30 cada). Nenhum campo foi inventado. Os erros continuam na lista, e nenhuma regra foi mudada depois da medição.
 
-- As regras foram escritas olhando o gabarito e os 30 diários mais recentes, de 29/10 a 15/12/2026.
-- Os 30 casos saem de janeiro a setembro, pulando os dias já olhados. Ninguém ajustou regra depois de ver esses textos.
+Com 30 casos, um erro a mais ou a menos muda 3,3 pontos no campo. A tabela aponta onde a extração falha, sem precisão de casa decimal.
+
+## Quem conferiu
+
+Os 11 campos herdados dos 13 casos antigos já vinham conferidos do projeto de origem. Todo o resto foi conferido pelo Claude, um modelo de linguagem, a pedido do autor: ele anotou as respostas lendo só o texto publicado e depois comparou com a extração. O mesmo modelo ajudou a escrever as regras, então pode repetir um engano nos dois lados. Uma segunda conferência, feita por uma pessoa, ainda não aconteceu.
+
+## Como os 30 casos foram escolhidos
+
+- As regras foram escritas olhando o gabarito antigo, os 30 diários mais recentes, de 29/10 a 15/12/2026, e um diário por mês.
+- Os 30 casos saem de janeiro a setembro, pulando os dias já olhados.
 - 10 dos 30 têm termo de obra, porque no sorteio puro viriam dois ou três. A taxa de acerto, portanto, é a desta amostra reforçada, e não uma estimativa para o diário inteiro.
-- Contrato que parece ser com pessoa física não entra no sorteio. A amostra só vai para o repositório depois de conferida.
+- Contrato que parece ser com pessoa física não entra no sorteio. A lista foi relida antes de ir para o repositório.
 
 ```bash
 python -m contratos_obras amostrar --desde 2026-01-01 --ate 2026-09-30 --fora \

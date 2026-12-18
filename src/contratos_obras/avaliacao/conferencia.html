@@ -132,7 +132,7 @@ proximo.onclick = () => mudarPara(atual + 1);
 baixar.onclick = () => {
   // caso sem a marca sai só com o que o gabarito antigo já tinha, para não virar resposta certa
   const linhas = casos.map((caso) => JSON.stringify({
-    id: caso.id, fonte: caso.fonte, texto: caso.texto, cabecalho: caso.cabecalho,
+    id: caso.id, fonte: caso.fonte, texto: caso.texto, cabecalho: caso.cabecalho, origem: caso.origem,
     esperado: conferido(caso) ? respostas(caso) : caso.esperado,
   }));
   const arquivo = new Blob([linhas.join("\n") + "\n"], { type: "application/jsonl" });

@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -45,13 +46,21 @@ def test_medir_conta_so_o_que_foi_conferido():
 
 
 def test_relatorio_lista_os_erros():
-    texto = relatorio(medir([caso(numero="1", valor="99.00", objeto="a|b" * 60)]))
+    texto = relatorio([caso(numero="1", valor="99.00", objeto="a|b" * 60)])
 
     assert "| `numero` | 100.0% | 1/1 |" in texto
     assert "| `cnpj` | ainda não conferido | 0/0 |" in texto
     assert "| `c1` | `valor` | errou | 99.00 | 10.00 |" in texto
     assert "a/ba/b" in texto and "..." in texto
-    assert "Nenhum nos campos conferidos" in relatorio(medir([caso(numero="1")]))
+    assert "Nenhum erro nos campos conferidos" in relatorio([caso(numero="1")])
+
+
+def test_relatorio_nao_mistura_casos_novos_com_os_que_orientaram_as_regras():
+    antigo = replace(caso(numero="1"), origem="desenvolvimento")
+    novos, antigos = relatorio([antigo, caso(numero="2")]).split("## Casos que orientaram")
+
+    assert "1 casos, **0.0%**" in novos
+    assert "1 casos, **100.0%**" in antigos
 
 
 @pytest.fixture

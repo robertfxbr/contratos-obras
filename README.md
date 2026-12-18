@@ -25,7 +25,7 @@ De cada extrato saem objeto, tipo, número, contrato original, órgão, contrata
 python -m contratos_obras avaliar
 ```
 
-O acerto por campo, com a lista de erros, está em [avaliacao/relatorio.md](avaliacao/relatorio.md). Por enquanto são 13 casos de um único dia, os mesmos que orientaram as regras, então o número ainda não mede generalização. Outros 30, de meses que não foram usados, aguardam conferência à mão. As decisões e os limites estão em [docs/fase-1.md](docs/fase-1.md).
+O acerto por campo, com a lista de erros, está em [avaliacao/relatorio.md](avaliacao/relatorio.md). Em 30 casos que não orientaram as regras, a extração acertou 97,4% dos campos. O mais fraco foi o valor, com 27 de 30. Esses casos foram conferidos por um modelo de linguagem, sem segunda conferência humana até agora. As decisões e os limites estão em [docs/fase-1.md](docs/fase-1.md).
 
 ## Desenvolvimento
 

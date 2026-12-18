@@ -33,8 +33,9 @@ def coletar(opcoes: argparse.Namespace) -> int:
 
 
 def avaliar(opcoes: argparse.Namespace) -> int:
-    placar = medir(ler_casos(GABARITO))
-    texto = relatorio(placar)
+    casos = ler_casos(GABARITO)
+    placar = medir(casos)
+    texto = relatorio(casos)
     if opcoes.escrever:
         RELATORIO.write_text(texto, encoding="utf-8", newline="\n")
     print(texto)
