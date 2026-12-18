@@ -16,6 +16,21 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12", "3.13"]
 
+    # mesma versão e mesma porta do compose.yaml
+    services:
+      banco:
+        image: postgres:17
+        env:
+          POSTGRES_USER: contratos
+          POSTGRES_PASSWORD: contratos
+          POSTGRES_DB: contratos
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -U contratos -d contratos"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+
     steps:
       - uses: actions/checkout@v5
 
