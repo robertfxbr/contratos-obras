@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# diários baixados: qualquer pessoa refaz com o comando do README
+dados/
+
+# senhas e configuração local
+.env
+
+# instruções locais de agente, não fazem parte do projeto
+.claude/
+CLAUDE.md
+.vscode/
+.idea/
