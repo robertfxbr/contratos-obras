@@ -63,6 +63,9 @@ def test_texto_sem_objeto():
         ("", "Termo nº 27827 de Fomento a fim de destinar recurso", "termo_de_fomento"),
         ("", "Formalizar Termo de Colaboração entre as partes", "termo_de_colaboracao"),
         ("", "Convênio nº 10 para execução do plano", "outro"),
+        # é mudança em contrato que já existe, e o diário não diz de que tipo
+        ("", "REAJUSTE, com base na variação do IPCA", None),
+        ("", "Supressão quantitativa do objeto contratual", None),
     ],
 )
 def test_tipo(cabecalho, objeto, tipo):
@@ -90,6 +93,22 @@ def test_tipo(cabecalho, objeto, tipo):
         ("Objeto: O presente Termo Aditivo prorroga. CONTRATO: nº 293/5", "", "293/5", "293"),
         ("Objeto: Elevadores.", "EXTRATO DO CONTRATO FUC Nº. 678/2026", "678/2026", None),
         ("CONTRATO: Nº 434 – COHAB-CT. OBJETO: Assessoramento.", "", "434", None),
+        ("Objeto: Acolhimento.", "EXTRATO DE CONTRATO – Nº 371/FMAS", "371", None),
+        ("Objeto: Climatização.", "EXTRATO DE TERMO DE CONTRATO – 7065. Protocolo", "7065", None),
+        ("Objeto: Limpeza.", "EXTRATO DE TERMO DE CONTRATO – 212/05 Protocolo", "212/05", None),
+        ("Objeto: Reajuste do Contrato nº 140/2024.", "", None, "140/2024"),
+        (
+            "Objeto: Reajuste.",
+            "EXTRATO DO TERMO DE APOSTILAMENTO N.º 04 AO CONTRATO FUC N.º 490/2023",
+            "04",
+            "490/2023",
+        ),
+        (
+            "Objeto: Termo Aditivo de prazo.",
+            "TERMO DE CONTRATO – 113/06 Protocolo",
+            "113/06",
+            "113",
+        ),
     ],
 )
 def test_numeros(texto, cabecalho, numero, original):
@@ -137,6 +156,36 @@ def test_data_de_assinatura(texto, esperado):
         ("Valor: o contrato sofre reajuste de R$ 6.712,60.", None, False),
         ("Valor total: Comodato.", None, False),
         ("Valor Global: R$ 0,00.", None, False),
+        ("Valor global estimado: Até R$ 486.408,00, conforme uso.", "486408.00", True),
+        ("Valor Global Máximo: de R$ 22.973.999,40.", "22973999.40", False),
+        ("Valor Mensal: R$ 1,00. Valor Global do Aditivo: Até R$ 1.600,73.", "1600.73", True),
+        (
+            "Valor Global do Aditivo: R$ 300,00. Valor Global do Contrato: Até R$ 900,00.",
+            "900.00",
+            True,
+        ),
+        ("Valor: Mensal de até R$ 10,00 e o valor global de até R$ 120,00.", "120.00", True),
+        (
+            "Valor: O valor mensal passa de R$ 9,00 para R$ 10,00 e o valor global passa de "
+            "R$ 108,00 para até R$ 120,00.",
+            "120.00",
+            True,
+        ),
+        ("Valor: O pagamento mensal será de R$ 10,00 e o global de R$ 120,00.", "120.00", False),
+        ("Valor: O valor mensal do aluguel é de R$ 10,00.", None, False),
+        (
+            "Valor: O preço global estimativo totaliza o valor de R$ 120,00, sendo R$ 10,00 "
+            "o valor mensal.",
+            "120.00",
+            False,
+        ),
+        ("Valor: R$ 120,00 para o atendimento mensal de 13 pessoas.", "120.00", False),
+        ("Valor: R$ 10,00 ao mês, pelo valor mensal, e valor anual em R$ 120,00.", "120.00", False),
+        (
+            "Valor: totaliza R$ 57,00, sendo R$ 7,00 o valor anual em parcelas de R$ 1,00.",
+            "57.00",
+            False,
+        ),
     ],
 )
 def test_valor(texto, valor, teto):
@@ -169,3 +218,13 @@ def test_modalidade_exige_numero(texto, cabecalho, esperado):
 )
 def test_processo_sai_como_foi_publicado(texto, cabecalho, esperado):
     assert extrair_processo(Bloco(texto, cabecalho)) == esperado
+
+
+@pytest.mark.parametrize("tipo", ["aditivo", "apostilamento"])
+def test_tipo_pelo_rotulo_do_valor(tipo):
+    """O Instituto de Turismo só diz que é aditivo no rótulo do valor."""
+    bloco = Bloco(
+        f"Objeto: REAJUSTE pelo IPCA. Valor Total do {tipo}: R$ 2,00. Valor Global: R$ 9,00."
+    )
+
+    assert (extrair(bloco).tipo, extrair(bloco).valor) == (tipo, Decimal("9.00"))

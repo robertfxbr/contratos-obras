@@ -70,10 +70,15 @@ TIPOS = (
     ("outro", r"^(?:conv[êe]nio|acordo|termo n[º°.]+ ?\d+)|patroc[íi]nio|ata de registro"),
 )
 TAMANHO_DO_COMECO = 160
+TIPO_NO_VALOR = re.compile(
+    r"\bValor (?:total|global) do (aditivo|apostilamento)\s*:", re.IGNORECASE
+)
+# muda um contrato que já existe, mas pode ser por aditivo ou por apostilamento
+MUDANCA = re.compile(r"reajuste|repactua[çc]|acr[ée]scimo|supress[ãa]o", re.IGNORECASE)
 
 
-def extrair_tipo(cabecalho: str, objeto: str | None) -> str | None:
-    """Decide pelo cabeçalho e pelo começo do objeto."""
+def extrair_tipo(cabecalho: str, objeto: str | None, texto: str = "") -> str | None:
+    """Decide pelo cabeçalho, pelo começo do objeto e, por último, pelo rótulo do valor."""
     if not objeto:
         return None
     # "aditivo" também é produto químico: "Contrato nº 1 de aquisição de aditivo para concreto"
@@ -83,15 +88,21 @@ def extrair_tipo(cabecalho: str, objeto: str | None) -> str | None:
         for tipo, padrao in TIPOS:
             if re.search(padrao, trecho, re.IGNORECASE):
                 return tipo
-    return "contrato"
+    no_valor = TIPO_NO_VALOR.search(texto)
+    if no_valor:
+        return no_valor[1].lower()
+    return None if MUDANCA.match(objeto) else "contrato"
 
 
 N = r"n\s?[º°o.]*\s*[º°:]*\s*"  # nº, n°, n.º, Nº., n º
 NUMERO = r"(\d[\d.]*(?:[/-]\d+)?)"
 NUMERO_DE_CONTRATO = re.compile(
-    r"(?:contrato|conv[êe]nio|acordo|termo)(?: de contrato| administrativo| FUC| URBS| de \w+)?"
+    r"(?:contrato|conv[êe]nio|acordo|termo)(?: de contrato| administrativo| FUC| URBS"
+    r"| de (?!apostilamento|aditivo|rescis)\w+)?"
     # sem o "nº", só vale no formato número/ano
-    rf"\s+(?:{N}{NUMERO}|(\d+/\d{{4}}))|\bC\.A\. (?:{N})?{NUMERO}",
+    rf"\s+(?:(?:[-–]\s*)?{N}{NUMERO}|(\d+/\d{{4}}))|\bC\.A\. (?:{N})?{NUMERO}"
+    # "EXTRATO DE TERMO DE CONTRATO – 7065"
+    r"|\bcontrato\s*[-–]\s*(\d[\d.]+\d(?:/\d+)?)(?![\dªº%])",
     re.IGNORECASE,
 )
 ALTERACOES = ("aditivo", "apostilamento", "rescisao")
@@ -118,7 +129,7 @@ def extrair_numeros(tipo: str | None, bloco: Bloco, objeto: str) -> tuple[str | 
     achado = re.search(r"\bCONTRATO\s*:\s*(.{0,60})", bloco.texto)
     rotulo = achado[1] if achado else ""
 
-    if tipo not in ALTERACOES:
+    if tipo and tipo not in ALTERACOES:
         comeco = objeto[:TAMANHO_DO_COMECO]
         trechos = (comeco, bloco.cabecalho, f"Contrato {rotulo}")
         return _primeiro_numero(NUMERO_DE_CONTRATO, *trechos), None
@@ -127,10 +138,12 @@ def extrair_numeros(tipo: str | None, bloco: Bloco, objeto: str) -> tuple[str | 
         achado = CONTRATO_BARRA_ADITIVO.search(trecho)
         if achado:
             return f"{achado[1]}/{achado[2]}", achado[1]
-    return (
-        _primeiro_numero(NUMERO_DE_ADITIVO, objeto, bloco.cabecalho),
-        _primeiro_numero(NUMERO_DE_CONTRATO, bloco.cabecalho, objeto, f"Contrato {rotulo}"),
-    )
+    numero = _primeiro_numero(NUMERO_DE_ADITIVO, objeto, bloco.cabecalho)
+    original = _primeiro_numero(NUMERO_DE_CONTRATO, bloco.cabecalho, objeto, f"Contrato {rotulo}")
+    # "EXTRATO DE TERMO DE CONTRATO – 113/06", com o objeto dizendo que é aditivo
+    if original and not numero and re.fullmatch(r"\d+/\d{1,2}", original):
+        return original, original.split("/")[0]
+    return numero, original
 
 
 # O diário escreve "Chamanento", "Elletrônico" e "Publico"; os padrões aceitam essas variações.
@@ -236,7 +249,8 @@ def extrair_data_assinatura(texto: str) -> date | None:
 
 
 ROTULO_DE_VALOR = re.compile(
-    r"\bValor(?:es)?(?P<qual> global| total(?! da empresa| do aditivo| estimado)| anual)?\s*:",
+    r"\bValor(?:es)?(?P<qual> global(?: estimado| m[áa]ximo| do contrato|(?P<do_ato> do aditivo))?"
+    r"| total| anual)?\s*:",
     re.IGNORECASE,
 )
 DINHEIRO = re.compile(
@@ -246,6 +260,13 @@ DINHEIRO = re.compile(
 SEM_CIFRA = re.compile(r"^(?P<ate>at[ée] )?(?P<numero>\d{1,3}(?:\.\d{3})+,\d{2})", re.IGNORECASE)
 # "passa de R$ 10 para R$ 12": o valor do contrato depois do ato é o segundo
 VALOR_NOVO = re.compile(r"\b(?:para|corresponder a)(?: para)? (?=(?:at[ée] )?R\$)", re.IGNORECASE)
+# "Valor: o valor mensal é de R$ 10 e o valor global de R$ 120": interessa do "global" em diante
+PARTE_GLOBAL = re.compile(
+    r"\b(?:valor|pre[çc]o|import[âa]ncia|o) (?:total|global)\b(?! mensal)|\bo contrato passa\b",
+    re.IGNORECASE,
+)
+VALOR_ANUAL = re.compile(r"\bvalor anual\b", re.IGNORECASE)
+MENSAL = re.compile(r"^mensal|\b(?:valor|pagamento)(?: total)? mensal", re.IGNORECASE)
 SO_A_DIFERENCA = re.compile(r"reajuste|acr[ée]scim|supress|redu[çc]", re.IGNORECASE)
 TOTAL_NO_OBJETO = re.compile(r"no valor (?:total|global) de (?=(?:at[ée] )?R\$)", re.IGNORECASE)
 
@@ -255,9 +276,20 @@ def extrair_valor(texto: str) -> tuple[Decimal | None, bool]:
 
     Valor mensal e valor do ajuste não são o valor do contrato, então não entram.
     """
-    rotulos = sorted(ROTULO_DE_VALOR.finditer(texto), key=lambda r: not r["qual"])
-    for rotulo in rotulos:  # os que dizem "global" ou "total" primeiro
+    # primeiro os que dizem "global" ou "total"; o global só do aditivo é o segundo
+    rotulos = sorted(
+        ROTULO_DE_VALOR.finditer(texto), key=lambda r: (not r["qual"], bool(r["do_ato"]))
+    )
+    for rotulo in rotulos:
         trecho = _ate_o_proximo_rotulo(texto, rotulo.end())
+        if not rotulo["qual"]:
+            mensal = MENSAL.search(trecho)
+            # sem valor mensal por perto, o anual costuma ser só uma parcela do total
+            parte_global = PARTE_GLOBAL.search(trecho) or (mensal and VALOR_ANUAL.search(trecho))
+            if parte_global:
+                trecho = trecho[parte_global.start() :]
+            elif mensal:
+                continue
         novo = list(VALOR_NOVO.finditer(trecho))
         if novo:
             dinheiro = DINHEIRO.search(trecho, novo[-1].end())
@@ -284,7 +316,7 @@ def _em_decimal(numero: str) -> Decimal | None:
 
 def extrair(bloco: Bloco) -> Extrato:
     objeto = extrair_objeto(bloco.texto)
-    tipo = extrair_tipo(bloco.cabecalho, objeto)
+    tipo = extrair_tipo(bloco.cabecalho, objeto, bloco.texto)
     numero, contrato_original = extrair_numeros(tipo, bloco, objeto or "")
     partes = separar_partes(bloco.texto)
     modalidade, numero_modalidade = extrair_modalidade(bloco)

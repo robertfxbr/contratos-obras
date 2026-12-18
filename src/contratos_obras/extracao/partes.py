@@ -36,7 +36,7 @@ ORGAOS = re.compile(
             rf"Funda[çc][ãa]o de A[çc][ãa]o Social(?:{TRACO}FAS)?",
             rf"Funda[çc][ãa]o Estatal de Aten[çc][ãa]o [àa] Sa[úu]de(?:{TRACO}FEAS)?",
             r"C[âa]mara Municipal de Curitiba",
-            rf"Companhia de Habita[çc][ãa]o Popular de Curitiba(?:{TRACO}COHAB{TRACO}CT)?",
+            rf"Companhia de Habita[çc][ãa]o(?: Popular)? de Curitiba(?:{TRACO}COHAB{TRACO}CT)?",
             rf"Companhia de Desenvolvimento de Curitiba(?:{TRACO}Curitiba S\.?A\.?)?",
             rf"URBS(?:{TRACO}Urbaniza[çc][ãa]o de Curitiba S\.?/?A\.?)?",
             r"Pars S\.?/?A\.?",
@@ -48,7 +48,7 @@ ORGAOS = re.compile(
 # o que pode haver entre o nome do órgão e o da contratada
 LIGACAO = re.compile(
     r"^[\s.,;]*(?:[-–,]?\s*(?:inscrit[ao] no )?CNPJ[^\d]{0,12}[\d./\s-]+)?[\s.,;–-]*"
-    r"(?:(?:e|com)\s+)?(?:(?:a|o)\s+)?(?:empresa\s*:?\s+)?",
+    r"(?:(?:e|com)\s+)?(?:de outro lado,?\s+)?(?:(?:a|o)\s+)?(?:empresa\s*:?\s+)?",
     re.IGNORECASE,
 )
 # onde o nome da contratada acaba
@@ -126,10 +126,12 @@ def separar_partes(texto: str) -> Partes:
             resto = varios[-1]
 
     resto = LIGACAO.sub("", ROTULO_OSC.sub("", resto), count=1)
-    # "Município de Curitiba. COHAB-CT. Construtora X": dois órgãos antes da contratada
+    # "Município de Curitiba e a COHAB-CT. Construtora X": os dois órgãos contratam
     outro_orgao = ORGAOS.match(resto)
     if outro_orgao and re.match(r"\s*\.\s*\w", resto[outro_orgao.end() :]):
-        resto = LIGACAO.sub("", resto[outro_orgao.end() :], count=1)
+        resto = resto[outro_orgao.end() :]
+        orgao = trecho.removesuffix(resto)
+        resto = LIGACAO.sub("", resto, count=1)
     cnpj = normalizar_cnpj(resto)
     nome = FIM_DO_NOME.sub("", resto).strip(" .,;–-") or None
     return Partes(

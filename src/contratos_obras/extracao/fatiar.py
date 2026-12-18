@@ -74,7 +74,9 @@ def limpar(texto: str) -> str:
 
 # onde termina a introdução do ato e começa o que identifica o contrato
 FIM_DA_INTRODUCAO = re.compile(
-    r".*(?:(?:abaixo|anexo|RESOLVE|Ajustes)\s*[:.]|AVISO DE PUBLICA[ÇC][ÃA]O N[º°]\s*\d+)",
+    r".*(?:(?:abaixo|anexo|RESOLVE|Ajustes)\s*[:.]|AVISO DE PUBLICA[ÇC][ÃA]O N[º°]\s*\d+"
+    # sem isto, o IPPUC herda o número do contrato publicado logo antes
+    r"|IPPUC TORNA p[úu]blico o extrato de contrato,?)",
     re.IGNORECASE,
 )
 IDENTIFICA_CONTRATO = re.compile(

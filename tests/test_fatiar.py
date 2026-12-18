@@ -113,3 +113,14 @@ def test_digest_separa_aditivos_que_so_diferem_no_cabecalho():
 
     assert um.texto == dois.texto
     assert um.digest != dois.digest
+
+
+def test_cabecalho_nao_herda_o_contrato_publicado_antes():
+    diario = (
+        "Contrato n.º 474/2026 da FEAS. INSTITUTO DE PESQUISA E PLANEJAMENTO URBANO DE CURITIBA - "
+        "IPPUC TORNA público o extrato de contrato Dispensa n.º 08/2026 Processo 01-000001/2026 "
+        "Partes: Instituto de Pesquisa e Planejamento Urbano de Curitiba – IPPUC e ACME LTDA. "
+        "Objeto: Projeto de um viaduto."
+    )
+
+    assert fatiar(diario)[0].cabecalho == "Dispensa n.º 08/2026 Processo 01-000001/2026"

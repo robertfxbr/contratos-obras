@@ -29,10 +29,21 @@ PREFEITURA = "MUNICÍPIO DE CURITIBA"
             "ACME LTDA",
         ),
         (
-            f"Partes: {PREFEITURA}. COMPANHIA DE HABITAÇÃO POPULAR DE CURITIBA - COHAB-CT. "
+            f"Partes: {PREFEITURA} e a COMPANHIA DE HABITAÇÃO POPULAR DE CURITIBA - COHAB-CT. "
             "ACME CONSTRUÇÕES LTDA. Objeto: x",
-            PREFEITURA,
+            f"{PREFEITURA} e a COMPANHIA DE HABITAÇÃO POPULAR DE CURITIBA - COHAB-CT",
             "ACME CONSTRUÇÕES LTDA",
+        ),
+        (
+            f"Partes: {PREFEITURA}. COMPANHIA DE HABITAÇÃO POPULAR DE CURITIBA - COHAB-CT. "
+            "Objeto: x",
+            PREFEITURA,
+            "COMPANHIA DE HABITAÇÃO POPULAR DE CURITIBA - COHAB-CT",
+        ),
+        (
+            "Partes: FUNDAÇÃO DE AÇÃO SOCIAL – FAS e de outro lado a empresa ACME LTDA. Objeto: x",
+            "FUNDAÇÃO DE AÇÃO SOCIAL – FAS",
+            "ACME LTDA",
         ),
         (
             "Contratante: URBS – URBANIZAÇÃO DE CURITIBA S.A. na qualidade de administradora. "
