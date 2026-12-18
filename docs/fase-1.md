@@ -14,7 +14,7 @@ python -m contratos_obras resumo
 | Diários | 186 |
 | Extratos únicos | 3619 |
 | Com termo de obra no objeto | 264 |
-| Valor é teto (Até R$) | 1741 |
+| Valor é teto (Até R$) | 1747 |
 | Parecem ser com pessoa física | 160 |
 
 "Termo de obra" é contagem por palavra-chave. Quem decide o que é obra é a classificação, na Fase 3. O resumo também conta os campos que saíram vazios, e vazio aqui tem dois motivos possíveis: o diário não publicou, ou a regra não achou. Só a conferência à mão separa um do outro.
@@ -27,14 +27,32 @@ A tabela por campo, com os erros, está em [avaliacao/relatorio.md](../avaliacao
 python -m contratos_obras avaliar --escrever
 ```
 
-| Grupo | Casos | Acerto somando os campos |
+| Medição | Casos | Acerto somando os campos |
 |---|---|---|
-| Casos novos, que não orientaram as regras | 30 | 97,4% |
-| Casos que orientaram as regras | 13 | 99,5% |
+| Em texto que não orientou as regras (tag `medicao-1`) | 30 | 97,4% |
+| Depois das correções, em casos já vistos | 43 | 100% |
 
-O número que conta é o primeiro. Os campos mais fracos nos casos novos são valor (27 de 30), número, contratada e "Até R$" (28 de 30 cada). Nenhum campo foi inventado. Os erros continuam na lista, e nenhuma regra foi mudada depois da medição.
+**O número que conta é o primeiro.** Na primeira medição, os campos mais fracos foram valor (27 de 30), número, contratada e "Até R$" (28 de 30 cada). Nenhum campo foi inventado. A lista de erros daquela medição sai de:
+
+```bash
+git checkout medicao-1
+python -m contratos_obras avaliar
+git checkout main
+```
+
+Os 100% de hoje só mostram que os erros encontrados foram corrigidos. As regras mudaram depois de ver esses 30 casos, então eles já não medem texto inédito. Para isso seria preciso sortear e conferir outros.
 
 Com 30 casos, um erro a mais ou a menos muda 3,3 pontos no campo. A tabela aponta onde a extração falha, sem precisão de casa decimal.
+
+## O que as correções mudaram
+
+As regras corrigidas foram comparadas com as anteriores nos 3.619 extratos do ano, e 141 mudaram. No valor foram 63:
+
+- 32 traziam um valor parcial, quase sempre o mensal, e passaram a trazer o global.
+- 24 estavam vazios e ganharam valor, como nos rótulos "Valor Global Estimado" e "Valor Global Máximo".
+- 7 ficaram vazios, porque o extrato não publica um valor global que a regra consiga separar.
+
+Os 13 casos antigos tinham sido cortados pelo projeto de origem. Agora usam o texto que o fatiador deste projeto produz. A troca mostrou que o IPPUC herdava, no cabeçalho, o número do contrato publicado logo antes.
 
 ## Quem conferiu
 
@@ -63,9 +81,10 @@ O segundo comando cria `avaliacao/conferencia.html`, que abre direto no navegado
 - **Ata de registro de preços fica de fora.** Ela fixa preço para compras futuras, sem contratar nada.
 - **Objeto sai como foi publicado**, até o próximo rótulo, sem resumo nem correção.
 - **Data de assinatura** só vale com rótulo de assinatura. A data de publicação e o rótulo solto "Data:" não dizem quando o contrato foi assinado.
-- **Valor** é o global. Valor mensal e valor do ajuste não entram. Em "passa de X para Y", vale Y.
+- **Valor** é o global. Valor mensal e valor do ajuste não entram: se o extrato só traz o mensal, o campo fica vazio. Em "passa de X para Y", vale Y.
 - **Modalidade** só sai junto com o número. Sem ele, "credenciamento" pode ser só uma palavra do objeto.
 - **Processo** sai como foi publicado, mesmo com dígito faltando, porque é assim que se encontra o contrato no diário.
 - **CNPJ** só passa com dígito verificador certo. A maioria dos extratos não publica CNPJ.
+- **Tipo** fica vazio quando o extrato só diz "reajuste" ou "supressão". É mudança em contrato que já existe, mas o texto não diz se por aditivo ou apostilamento.
 - **Aditivo:** "nº 26616/01" é o primeiro aditivo do contrato 26616, e o número original fica num campo próprio.
 - **Pessoa física** é suposição feita pelo nome. Serve para deixar o registro de fora, e pode errar nos dois sentidos.
