@@ -18,6 +18,10 @@ from contratos_obras.banco import carga
 from contratos_obras.banco.busca import buscar as consulta_de_busca
 from contratos_obras.banco.conexao import criar_motor, migrar
 from contratos_obras.classificacao import rotulos
+from contratos_obras.classificacao.gravar import classificar_contratos
+from contratos_obras.classificacao.medir import PALAVRAS
+from contratos_obras.classificacao.medir import medir as medir_classificadores
+from contratos_obras.classificacao.medir import relatorio as relatorio_da_classificacao
 from contratos_obras.coleta import querido_diario as qd
 
 DADOS = Path("dados")
@@ -27,6 +31,7 @@ RELATORIO = Path("avaliacao/relatorio.md")
 PAGINA = Path("avaliacao/conferencia.html")
 AMOSTRA_DE_ROTULOS = Path("avaliacao/rotulos_amostra.jsonl")
 ROTULOS = Path("avaliacao/rotulos.csv")
+RELATORIO_DA_CLASSIFICACAO = Path("avaliacao/classificacao.md")
 
 
 def coletar(opcoes: argparse.Namespace) -> int:
@@ -155,6 +160,39 @@ def conferir_rotulos(opcoes: argparse.Namespace) -> int:
     return 1 if respostas.problemas else 0
 
 
+def _rotulos_completos() -> tuple[list[rotulos.Sorteado], dict[int, str]]:
+    amostra = rotulos.ler_amostra(AMOSTRA_DE_ROTULOS)
+    respostas = rotulos.ler_respostas(ROTULOS, amostra)
+    if respostas.problemas or len(respostas.categorias) < len(amostra):
+        raise SystemExit("rótulos incompletos ou com erro; rode conferir-rotulos")
+    return amostra, respostas.categorias
+
+
+def medir_classificador(opcoes: argparse.Namespace) -> int:
+    medicao = medir_classificadores(*_rotulos_completos())
+    texto = relatorio_da_classificacao(medicao)
+    if opcoes.escrever:
+        RELATORIO_DA_CLASSIFICACAO.write_text(texto, encoding="utf-8", newline="\n")
+    print(texto)
+    if medicao.f1(PALAVRAS) < opcoes.minimo:
+        print(f"F1 macro abaixo do mínimo de {opcoes.minimo}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def classificar(opcoes: argparse.Namespace) -> int:
+    amostra, categorias = _rotulos_completos()
+    with Session(criar_motor()) as sessao, sessao.begin():
+        classificar_contratos(sessao, {s.digest: categorias[s.n] for s in amostra})
+        sessao.flush()
+        contagem = select(carga.Contrato.categoria, func.count()).group_by(carga.Contrato.categoria)
+        por_categoria = {categoria: quantos for categoria, quantos in sessao.execute(contagem)}
+    print("| Categoria | Contratos |\n|---|---|")
+    for categoria in rotulos.CATEGORIAS:
+        print(f"| `{categoria}` | {por_categoria.get(categoria, 0)} |")
+    return 0
+
+
 def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contratos_obras")
     parser.add_argument("--dados", type=Path, default=DADOS, help="pasta dos arquivos baixados")
@@ -208,6 +246,14 @@ def main(argumentos: list[str] | None = None) -> int:
 
     p = comandos.add_parser("conferir-rotulos", help="mostra quanto falta e o que está errado")
     p.set_defaults(executar=conferir_rotulos)
+
+    p = comandos.add_parser("medir-classificador", help="compara os classificadores")
+    p.add_argument("--escrever", action="store_true", help=f"grava {RELATORIO_DA_CLASSIFICACAO}")
+    p.add_argument("--minimo", type=float, default=0.0, help="falha se o F1 macro for menor")
+    p.set_defaults(executar=medir_classificador)
+
+    p = comandos.add_parser("classificar", help="grava a categoria dos contratos no banco")
+    p.set_defaults(executar=classificar)
 
     opcoes = parser.parse_args(argumentos)
     try:
