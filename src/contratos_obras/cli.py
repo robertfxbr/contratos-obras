@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 from pathlib import Path
 
 from sqlalchemy import func, select
@@ -16,6 +17,7 @@ from contratos_obras.avaliacao.resumo import resumir
 from contratos_obras.banco import carga
 from contratos_obras.banco.busca import buscar as consulta_de_busca
 from contratos_obras.banco.conexao import criar_motor, migrar
+from contratos_obras.classificacao import rotulos
 from contratos_obras.coleta import querido_diario as qd
 
 DADOS = Path("dados")
@@ -23,6 +25,8 @@ GABARITO = Path("avaliacao/gabarito.jsonl")
 AMOSTRA = Path("avaliacao/amostra.jsonl")
 RELATORIO = Path("avaliacao/relatorio.md")
 PAGINA = Path("avaliacao/conferencia.html")
+AMOSTRA_DE_ROTULOS = Path("avaliacao/rotulos_amostra.jsonl")
+ROTULOS = Path("avaliacao/rotulos.csv")
 
 
 def coletar(opcoes: argparse.Namespace) -> int:
@@ -120,6 +124,37 @@ def buscar(opcoes: argparse.Namespace) -> int:
     return 0
 
 
+def sortear_rotulos(opcoes: argparse.Namespace) -> int:
+    if ROTULOS.exists():  # pode ter horas de trabalho de alguém
+        print(f"{ROTULOS} já existe; apague antes se quiser sortear de novo", file=sys.stderr)
+        return 1
+    consulta = (
+        select(carga.Contrato.digest, carga.Diario.data, carga.Contrato.objeto)
+        .join(carga.Contrato.diario)
+        .where(carga.Contrato.objeto.is_not(None))
+    )
+    with Session(criar_motor()) as sessao:
+        candidatos = [
+            rotulos.Candidato(digest, data.isoformat(), objeto)
+            for digest, data, objeto in sessao.execute(consulta)
+        ]
+    sorteados = rotulos.sortear(
+        candidatos, vizinhanca=opcoes.vizinhanca, resto=opcoes.resto, semente=opcoes.semente
+    )
+    rotulos.salvar(sorteados, AMOSTRA_DE_ROTULOS, ROTULOS)
+    print(f"{len(sorteados)} de {len(candidatos)} contratos em {ROTULOS}")
+    for faixa, quantos in Counter(s.faixa for s in sorteados).items():
+        print(f"{faixa}: {quantos}")
+    return 0
+
+
+def conferir_rotulos(opcoes: argparse.Namespace) -> int:
+    amostra = rotulos.ler_amostra(AMOSTRA_DE_ROTULOS)
+    respostas = rotulos.ler_respostas(ROTULOS, amostra)
+    print(rotulos.andamento(amostra, respostas))
+    return 1 if respostas.problemas else 0
+
+
 def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contratos_obras")
     parser.add_argument("--dados", type=Path, default=DADOS, help="pasta dos arquivos baixados")
@@ -164,6 +199,15 @@ def main(argumentos: list[str] | None = None) -> int:
     p.add_argument("termo")
     p.add_argument("--limite", type=int, default=10)
     p.set_defaults(executar=buscar)
+
+    p = comandos.add_parser("sortear-rotulos", help="cria a planilha de objetos para rotular")
+    p.add_argument("--vizinhanca", type=int, default=90, help="quantos parecidos com obra")
+    p.add_argument("--resto", type=int, default=60, help="quantos do restante da base")
+    p.add_argument("--semente", type=int, default=2026)
+    p.set_defaults(executar=sortear_rotulos)
+
+    p = comandos.add_parser("conferir-rotulos", help="mostra quanto falta e o que está errado")
+    p.set_defaults(executar=conferir_rotulos)
 
     opcoes = parser.parse_args(argumentos)
     try:
