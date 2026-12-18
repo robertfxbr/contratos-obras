@@ -16,6 +16,7 @@ dados/
 # nome de pessoa física que a regra não reconheceu
 avaliacao/amostra.jsonl
 avaliacao/conferencia.html
+avaliacao/conferencia_rotulos.html
 
 # senhas e configuração local
 .env

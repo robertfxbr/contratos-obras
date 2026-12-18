@@ -7,7 +7,6 @@ import json
 import random
 import re
 from collections import Counter, defaultdict
-from collections.abc import Iterable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -146,7 +145,7 @@ def ler_respostas(planilha: Path, amostra: list[Sorteado]) -> Respostas:
     categorias: dict[int, str] = {}
     problemas: list[str] = []
     vistos: set[int] = set()
-    for posicao, linha in enumerate(_linhas(planilha), start=2):
+    for posicao, linha in enumerate(ler_planilha(planilha), start=2):
         numero = (linha.get("n") or "").strip()
         if not numero.isdigit() or int(numero) not in objetos:
             problemas.append(f"linha {posicao}: n {numero!r} não existe na amostra")
@@ -175,14 +174,14 @@ def _comparavel(objeto: str) -> str:
     return " ".join(objeto.encode("cp1252", "replace").decode("cp1252").split())
 
 
-def _linhas(planilha: Path) -> Iterable[dict[str, str]]:
+def ler_planilha(planilha: Path) -> list[dict[str, str]]:
     conteudo = planilha.read_bytes()
     try:
         texto = conteudo.decode("utf-8-sig")
     except UnicodeDecodeError:  # "CSV (separado por vírgulas)" do Excel grava nesta codificação
         texto = conteudo.decode("cp1252")
     separador = ";" if ";" in texto.split("\n", 1)[0] else ","
-    return csv.DictReader(texto.splitlines(), delimiter=separador)
+    return list(csv.DictReader(texto.splitlines(), delimiter=separador))
 
 
 def andamento(amostra: list[Sorteado], respostas: Respostas) -> str:

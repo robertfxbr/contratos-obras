@@ -17,7 +17,7 @@ from contratos_obras.avaliacao.resumo import resumir
 from contratos_obras.banco import carga
 from contratos_obras.banco.busca import buscar as consulta_de_busca
 from contratos_obras.banco.conexao import criar_motor, migrar
-from contratos_obras.classificacao import rotulos
+from contratos_obras.classificacao import conferir, rotulos
 from contratos_obras.classificacao.gravar import classificar_contratos
 from contratos_obras.classificacao.medir import PALAVRAS
 from contratos_obras.classificacao.medir import medir as medir_classificadores
@@ -31,6 +31,8 @@ RELATORIO = Path("avaliacao/relatorio.md")
 PAGINA = Path("avaliacao/conferencia.html")
 AMOSTRA_DE_ROTULOS = Path("avaliacao/rotulos_amostra.jsonl")
 ROTULOS = Path("avaliacao/rotulos.csv")
+PAGINA_DE_ROTULOS = Path("avaliacao/conferencia_rotulos.html")
+ROTULOS_CONFERIDOS = Path("avaliacao/rotulos_conferidos.jsonl")
 RELATORIO_DA_CLASSIFICACAO = Path("avaliacao/classificacao.md")
 
 
@@ -168,9 +170,24 @@ def _rotulos_completos() -> tuple[list[rotulos.Sorteado], dict[int, str]]:
     return amostra, respostas.categorias
 
 
+def pagina_de_rotulos(opcoes: argparse.Namespace) -> int:
+    amostra, _ = _rotulos_completos()
+    PAGINA_DE_ROTULOS.write_text(conferir.pagina(amostra, ROTULOS), encoding="utf-8")
+    print(f"{len(amostra)} casos para conferir em {PAGINA_DE_ROTULOS}")
+    return 0
+
+
+def aplicar_conferencia(opcoes: argparse.Namespace) -> int:
+    conferidos = conferir.aplicar(opcoes.respostas, ROTULOS, ROTULOS_CONFERIDOS)
+    print("\n".join(conferir.resumo(conferidos, len(rotulos.ler_amostra(AMOSTRA_DE_ROTULOS)))))
+    return 0
+
+
 def medir_classificador(opcoes: argparse.Namespace) -> int:
-    medicao = medir_classificadores(*_rotulos_completos())
-    texto = relatorio_da_classificacao(medicao)
+    amostra, categorias = _rotulos_completos()
+    medicao = medir_classificadores(amostra, categorias)
+    conferidos = conferir.ler_conferidos(ROTULOS_CONFERIDOS)
+    texto = relatorio_da_classificacao(medicao, conferir.resumo(conferidos, len(amostra)))
     if opcoes.escrever:
         RELATORIO_DA_CLASSIFICACAO.write_text(texto, encoding="utf-8", newline="\n")
     print(texto)
@@ -246,6 +263,13 @@ def main(argumentos: list[str] | None = None) -> int:
 
     p = comandos.add_parser("conferir-rotulos", help="mostra quanto falta e o que está errado")
     p.set_defaults(executar=conferir_rotulos)
+
+    p = comandos.add_parser("pagina-de-rotulos", help="gera a página de conferência dos rótulos")
+    p.set_defaults(executar=pagina_de_rotulos)
+
+    p = comandos.add_parser("aplicar-conferencia", help="leva as respostas da página à planilha")
+    p.add_argument("respostas", type=Path, help="o arquivo baixado da página")
+    p.set_defaults(executar=aplicar_conferencia)
 
     p = comandos.add_parser("medir-classificador", help="compara os classificadores")
     p.add_argument("--escrever", action="store_true", help=f"grava {RELATORIO_DA_CLASSIFICACAO}")

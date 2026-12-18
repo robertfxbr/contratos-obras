@@ -114,7 +114,7 @@ def medir(amostra: list[Sorteado], rotulos: dict[int, str]) -> Medicao:
     return Medicao(partes, rotulos, validacao, escolhida, previstos)
 
 
-def relatorio(medicao: Medicao) -> str:
+def relatorio(medicao: Medicao, sobre_os_rotulos: list[str]) -> str:
     partes, modelo = medicao.partes, str(medicao.escolhida)
     depois = partes.teste + partes.repetidos
     pesos = [s.peso for s in depois]
@@ -128,8 +128,7 @@ def relatorio(medicao: Medicao) -> str:
         "",
         "Gerado por `python -m contratos_obras medir-classificador --escrever`. Não edite à mão.",
         "",
-        "Os rótulos foram dados por um modelo de linguagem, sem conferência humana. As notas",
-        "dizem o quanto cada classificador concorda com ele.",
+        *sobre_os_rotulos,
         "",
         f"- Treino: {len(partes.treino)} objetos publicados antes de {CORTE}",
         f"- Teste: {len(partes.teste)} publicados depois, de grupos que o treino não viu",

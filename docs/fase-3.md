@@ -19,6 +19,16 @@ O Claude, um modelo de linguagem, leu os 282 objetos e seguiu o guia. O autor do
 
 Os 29 casos em que houve dúvida têm o motivo na coluna `observacao` de `avaliacao/rotulos.csv`. Uma conferência humana deve começar por eles e pelo teste.
 
+### Como conferir
+
+```bash
+python -m contratos_obras pagina-de-rotulos
+python -m contratos_obras aplicar-conferencia rotulos_conferidos.jsonl
+python -m contratos_obras medir-classificador --escrever
+```
+
+O primeiro comando gera `avaliacao/conferencia_rotulos.html`, que abre direto no navegador. A pessoa responde antes de ver o rótulo do modelo, e só vê quando discorda. O segundo leva as respostas para a planilha e guarda o rótulo original em `avaliacao/rotulos_conferidos.jsonl`. Com isso, o relatório mostra a concordância entre os dois.
+
 ## O resultado
 
 | Classificador | F1 macro no teste | F1 macro na distribuição real |

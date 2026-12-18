@@ -21,6 +21,7 @@ where = ["src"]
 
 [tool.setuptools.package-data]
 "contratos_obras.avaliacao" = ["conferencia.html"]
+"contratos_obras.classificacao" = ["conferir.html"]
 "contratos_obras.banco" = ["migracoes/*.py", "migracoes/*.mako", "migracoes/versions/*.py"]
 
 [tool.pytest.ini_options]
