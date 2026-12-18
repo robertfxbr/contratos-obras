@@ -1,0 +1,21 @@
+services:
+  banco:
+    image: postgres:17
+    environment:
+      # senha só deste banco local: a porta abaixo atende apenas esta máquina
+      POSTGRES_USER: contratos
+      POSTGRES_PASSWORD: contratos
+      POSTGRES_DB: contratos
+    ports:
+      # 5433 porque muita gente já tem um PostgreSQL na 5432
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - banco:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U contratos -d contratos"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  banco:
