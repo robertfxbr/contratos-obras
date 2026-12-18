@@ -89,6 +89,8 @@ class Contrato(Base):
     diario_id: Mapped[int] = mapped_column(ForeignKey("diarios.id"), index=True)
     orgao_id: Mapped[int | None] = mapped_column(ForeignKey("orgaos.id"), index=True)
     empresa_id: Mapped[int | None] = mapped_column(ForeignKey("empresas.id"), index=True)
+    # preenchido quando o mesmo contrato saiu de novo no diário; só o que está nulo vale
+    substituido_por_id: Mapped[int | None] = mapped_column(ForeignKey("contratos.id"), index=True)
     orgao_publicado: Mapped[str | None]  # guarda a secretaria, que o nome normalizado perde
     tipo: Mapped[str | None]
     numero: Mapped[str | None]

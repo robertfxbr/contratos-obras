@@ -180,6 +180,31 @@ def test_aditivo_passa_para_a_publicacao_mais_recente(sessao, carregar_textos):
     assert sessao.scalars(select(Aditivo)).one().contrato_id != antigo
 
 
+@pytest.mark.parametrize(
+    ("segunda", "valor_que_vale"),
+    [
+        (contrato().replace("1.000,50", "9.000,00"), Decimal("9000.00")),
+        # saiu cortado antes do valor: continua valendo o que tem valor
+        (contrato().split(" Valor Global")[0], Decimal("1000.50")),
+    ],
+)
+def test_republicacao_deixa_um_contrato_so_valendo(
+    sessao, carregar_textos, segunda, valor_que_vale
+):
+    carregar_textos(contrato(), segunda, aditivo())
+
+    vigente = sessao.scalars(select(Contrato).where(Contrato.substituido_por_id.is_(None))).one()
+    antigo = sessao.scalars(select(Contrato).where(Contrato.substituido_por_id.is_not(None))).one()
+    assert vigente.valor == valor_que_vale
+    assert antigo.substituido_por_id == vigente.id
+    assert sessao.scalars(select(Aditivo)).one().contrato_id == vigente.id
+
+
+def test_mesmo_numero_com_outro_objeto_nao_e_republicacao(sessao, carregar_textos):
+    carregar_textos(contrato(assunto="obra, lote 1"), contrato(assunto="obra, lote 2"))
+    assert set(sessao.scalars(select(Contrato.substituido_por_id))) == {None}
+
+
 def test_reajuste_sem_tipo_nao_vira_contrato(sessao, carregar_textos):
     reajuste = contrato().replace("Contrato nº 100 de", "Reajuste do Contrato nº 100 de")
     carregar_textos(reajuste)

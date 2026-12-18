@@ -16,7 +16,7 @@ from pathlib import Path
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from contratos_obras.banco.ligacao import ligar
+from contratos_obras.banco.ligacao import ligar, marcar_republicados
 from contratos_obras.banco.modelos import Aditivo, Contrato, Diario, Empresa, Orgao
 from contratos_obras.banco.nomes import chave, nome_do_orgao, sem_cpf
 from contratos_obras.coleta import querido_diario as qd
@@ -59,6 +59,7 @@ def carregar(sessao: Session, diarios: Iterable[qd.Diario], pasta: Path) -> Resu
             else:
                 cadastro.extrato(diario, bloco, extrato)
     sessao.flush()
+    marcar_republicados(sessao)
     resultado.ligacoes_alteradas = ligar(sessao)
     return resultado
 
