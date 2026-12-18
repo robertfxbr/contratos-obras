@@ -2,18 +2,30 @@
 
 API pública de consulta a contratos de obras da Prefeitura de Curitiba. Os contratos são extraídos do diário oficial, classificados com PLN e guardados em PostgreSQL.
 
-**Em construção.** Pronto até aqui: a estrutura, o corte do diário em blocos e a conferência da fonte de dados. Ainda não há banco, classificador nem API.
+**Em construção.** Pronto até aqui: a coleta dos diários e a extração dos campos. Ainda não há banco, classificador nem API.
 
 ## Fonte
 
-Os textos vêm da API pública do [Querido Diário](https://queridodiario.ok.org.br), que republica diários oficiais municipais. O que foi medido na fonte, e o que isso muda no projeto, está em [docs/fase-0.md](docs/fase-0.md).
+Os textos vêm da API pública do [Querido Diário](https://queridodiario.ok.org.br), que republica diários oficiais municipais. As medições da fonte estão em [docs/fase-0.md](docs/fase-0.md).
 
-Para refazer a medição (usa a internet e guarda os diários em `dados/cache`):
+## Coleta e extração
 
 ```bash
-python scripts/conferir_fonte.py
-python scripts/conferir_fonte.py --por-mes
+python -m contratos_obras coletar --desde 2026-01-01 --ate 2026-12-15
+python -m contratos_obras resumo
 ```
+
+A coleta usa a internet, baixa até três diários por vez e guarda os textos em `dados/`. A API cai com frequência. Se algum diário falhar, rode o mesmo comando: só o que falta é baixado.
+
+De cada extrato saem objeto, tipo, número, contrato original, órgão, contratada, CNPJ, modalidade, processo, data de assinatura e valor. Campo que o diário não publica fica vazio. "Até R$" é teto, marcado à parte, e não deve ser somado como gasto.
+
+## Avaliação
+
+```bash
+python -m contratos_obras avaliar
+```
+
+O acerto por campo, com a lista de erros, está em [avaliacao/relatorio.md](avaliacao/relatorio.md). Por enquanto são 13 casos de um único dia, os mesmos que orientaram as regras, então o número ainda não mede generalização. Outros 30, de meses que não foram usados, aguardam conferência à mão. As decisões e os limites estão em [docs/fase-1.md](docs/fase-1.md).
 
 ## Desenvolvimento
 
@@ -32,4 +44,4 @@ Os testes não usam a internet. Os de download sobem um servidor na própria má
 
 ## Origem do código
 
-`src/contratos_obras/extracao/fatiar.py` veio do [extrato-contratos](https://github.com/robertfxbr/extrato-contratos), com as mesmas regras de corte. Aquele projeto extrai campos com um modelo de linguagem e não extrai o objeto do contrato. Este usa regex e parte do objeto para classificar.
+O ponto de partida foi o [extrato-contratos](https://github.com/robertfxbr/extrato-contratos). De lá vieram a primeira versão de `extracao/fatiar.py`, depois reescrita para ler outros formatos, e os 13 casos de `avaliacao/gabarito.jsonl`, adaptados para os campos deste projeto. Aquele projeto extrai campos com um modelo de linguagem e não extrai o objeto do contrato. Este usa regex e parte do objeto para classificar.

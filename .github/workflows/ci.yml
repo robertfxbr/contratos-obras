@@ -35,3 +35,6 @@ jobs:
 
       - name: Testes
         run: pytest --cov=contratos_obras --cov-report=term-missing --cov-fail-under=90
+
+      - name: Acerto da extração no gabarito
+        run: python -m contratos_obras avaliar --minimo 0.9

@@ -1,6 +1,14 @@
 # Fase 0: o que a fonte mostrou
 
-Medido em 18/12/2026, sobre os diários de 01/01 a 15/12/2026. As tabelas saem de `scripts/conferir_fonte.py`.
+Medido em 18/12/2026, sobre os diários de 01/01 a 15/12/2026. As tabelas saem de `scripts/conferir_fonte.py`, que existe só na tag `fase-0`, junto com o fatiador que gerou estes números:
+
+```bash
+git checkout fase-0
+python scripts/conferir_fonte.py
+git checkout main
+```
+
+Na Fase 1 o fatiador passou a ler outros formatos, e os números atuais estão em [fase-1.md](fase-1.md).
 
 ## Os 30 diários mais recentes
 
