@@ -243,6 +243,11 @@ def test_tipo_pelo_rotulo_do_valor(tipo):
         ("EXTINÇÃO UNILATERAL do Contrato Administrativo nº 014/2026", "rescisao"),
         ("As partes resolvem rescindir amigavelmente o Contrato nº 478/2023", "rescisao"),
         ("Instalação de sistema de extinção de incêndio", "contrato"),
+        ("Adirtivo nº 1077/02 FMS ao Contrato de prestação de serviços", "aditivo"),
+        ("O presente aditamento tem por objeto prorrogar o prazo", "aditivo"),
+        ("Termo de Extição Unilateral ao Contrato nº 1190", "rescisao"),
+        ("Fica rescindido de comum acordo o Contrato nº 084", "rescisao"),
+        ("Fornecimento de adesivo para piso", "contrato"),
         ("Fica apostilado ao Contrato nº 254/2023", "apostilamento"),
         (
             f"Prestação de serviços {'de hotelaria ' * 15}. O objeto do presente apostilamento é x",

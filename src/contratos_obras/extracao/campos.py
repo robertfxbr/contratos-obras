@@ -69,19 +69,22 @@ def extrair_objeto(texto: str) -> str | None:
     return (_ate_o_proximo_rotulo(texto, rotulo.end()) or None) if rotulo else None
 
 
+# "Adirtivo" e "Aditrivo" existem no diário
+ADITIVO = r"\badi\w{1,3}iv"
+
 # A ordem importa: "Aditivo ao Termo de Fomento" é aditivo, não termo de fomento.
 TIPOS = (
     (
         "rescisao",
         # "extinção" sozinha também aparece em "extinção de incêndio"
-        r"rescis[ãa]o|rescindir|resili[çc][ãa]o|termo de extin[çc][ãa]o"
-        r"|extin[çc][ãa]o (?:unilateral|consensual|amig[áa]vel|do contrato)",
+        r"rescis[ãa]o|rescindir|ficam? rescindid|resili[çc][ãa]o|termo de exti\w*[çc][ãa]o"
+        r"|exti\w*[çc][ãa]o (?:unilateral|consensual|amig[áa]vel|do contrato)",
     ),
     ("apostilamento", r"apostilamento|\bapostilado\b"),
     (
         "aditivo",
         # "podendo ser prorrogado" é cláusula de contrato novo, por isso o "fica" ou o começo
-        r"aditiv\w+|altera[çc][ãa]o (?:contratual|da cl[áa]usula)"
+        rf"{ADITIVO}\w+|aditamento|altera[çc][ãa]o (?:contratual|da cl[áa]usula)"
         r"|^prorroga(?:[çc][ãa]o|d[ao])|ficam? prorrogad\w+"
         r"|prorroga[çc][ãa]o (?:a partir|por \d+|d[ao]s? (?:prazos?|vig[êe]ncia))",
     ),
@@ -164,10 +167,10 @@ ALTERACOES = ("aditivo", "apostilamento", "rescisao")
 # "Aditivo nº 26616/01" é o primeiro aditivo do contrato 26616: depois da barra vêm um ou dois
 # dígitos. Com quatro, como em "08/2026", é o ano, e o número não diz qual é o contrato.
 CONTRATO_BARRA_ADITIVO = re.compile(
-    r"(?:aditiv|apostilamento|rescis)[^\d.:;]{0,60}(?:n[.\s]*[º°]\s*)?(\d+)/(\d{1,2})(?![\d/])",
+    rf"(?:{ADITIVO}|apostilamento|rescis)[^\d.:;]{{0,60}}(?:n[.\s]*[º°]\s*)?(\d+)/(\d{{1,2}})(?![\d/])",
     re.IGNORECASE,
 )
-NUMERO_DE_ADITIVO = re.compile(rf"(?:aditivo|apostilamento)\w?\s+{N}{NUMERO}", re.IGNORECASE)
+NUMERO_DE_ADITIVO = re.compile(rf"(?:{ADITIVO}o|apostilamento)\w?\s+{N}{NUMERO}", re.IGNORECASE)
 
 
 def _primeiro_numero(padrao: re.Pattern[str], *trechos: str) -> str | None:
