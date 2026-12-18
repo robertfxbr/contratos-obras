@@ -10,6 +10,7 @@ from contratos_obras.extracao.campos import (
     extrair_objeto,
     extrair_processo,
     extrair_tipo,
+    extrair_tipo_de_alteracao,
     extrair_valor,
 )
 from contratos_obras.extracao.fatiar import Bloco
@@ -228,3 +229,51 @@ def test_tipo_pelo_rotulo_do_valor(tipo):
     )
 
     assert (extrair(bloco).tipo, extrair(bloco).valor) == (tipo, Decimal("9.00"))
+
+
+@pytest.mark.parametrize(
+    ("objeto", "tipo"),
+    [
+        (
+            "1.1 PRORROGAÇÃO DO PRAZO DE VIGÊNCIA, por mais 12 meses, do Contrato nº 8/2023",
+            "aditivo",
+        ),
+        ("Prorrogado o prazo de vigência do Contrato nº 140/2023", "aditivo"),
+        ("Locação de servidor por 4 meses, podendo ser prorrogado por igual período", "contrato"),
+        ("EXTINÇÃO UNILATERAL do Contrato Administrativo nº 014/2026", "rescisao"),
+        ("As partes resolvem rescindir amigavelmente o Contrato nº 478/2023", "rescisao"),
+        ("Instalação de sistema de extinção de incêndio", "contrato"),
+        ("Fica apostilado ao Contrato nº 254/2023", "apostilamento"),
+        (
+            f"Prestação de serviços {'de hotelaria ' * 15}. O objeto do presente apostilamento é x",
+            "apostilamento",
+        ),
+        ("Termo de Ajustes de Contas ao Contrato nº 24249", None),
+    ],
+)
+def test_mudanca_de_contrato_antigo_nao_vira_contrato_novo(objeto, tipo):
+    assert extrair_tipo("", objeto) == tipo
+
+
+def test_acerto_de_contas_nao_herda_numero_de_outro_ato():
+    extrato = extrair(
+        Bloco(
+            "Partes: MUNICÍPIO DE CURITIBA. ACME S/A. Objeto: Termo Indenizatório ao Contrato nº "
+            "26368, retificando valores dos Termos Aditivos nº 26368/02 e 26368/03."
+        )
+    )
+    assert (extrato.tipo, extrato.numero, extrato.contrato_original) == (None, None, "26368")
+
+
+@pytest.mark.parametrize(
+    ("texto", "tipo"),
+    [
+        ("Prorrogação de prazo de vigência. Valor Global: R$ 10,00", "prazo"),
+        ("Aditivo de renovação de prazo ao contrato", "prazo"),
+        ("Ajustes de valores. Prazo: vigência: 12 meses", "valor"),
+        ("Prorrogação de prazo e ajustes de valores", "prazo_e_valor"),
+        ("Designação de novos responsáveis pela gestão", "outro"),
+    ],
+)
+def test_tipo_de_alteracao(texto, tipo):
+    assert extrair_tipo_de_alteracao(texto) == tipo

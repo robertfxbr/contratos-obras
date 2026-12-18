@@ -31,6 +31,15 @@ class Extrato:
     valor: Decimal | None
     valor_e_teto: bool  # o extrato diz "até R$": é limite, não valor pago
 
+    @property
+    def altera_outro(self) -> bool:
+        """Aditivo, apostilamento, rescisão ou um reajuste que não diz qual dos três é."""
+        return (
+            self.tipo in ALTERACOES
+            or self.contrato_original is not None
+            or (self.tipo is None and self.objeto is not None)
+        )
+
 
 # Rótulos que encerram o campo anterior. "Data de Assisntura" existe no diário.
 ASSINATURA = r"(?:Data d[ea] )?Ass\w{4,8}ura"
@@ -62,9 +71,20 @@ def extrair_objeto(texto: str) -> str | None:
 
 # A ordem importa: "Aditivo ao Termo de Fomento" é aditivo, não termo de fomento.
 TIPOS = (
-    ("rescisao", r"rescis[ãa]o"),
-    ("apostilamento", r"apostilamento"),
-    ("aditivo", r"aditiv\w+|altera[çc][ãa]o contratual|^prorroga[çc][ãa]o|ficam? prorrogad\w+"),
+    (
+        "rescisao",
+        # "extinção" sozinha também aparece em "extinção de incêndio"
+        r"rescis[ãa]o|rescindir|resili[çc][ãa]o|termo de extin[çc][ãa]o"
+        r"|extin[çc][ãa]o (?:unilateral|consensual|amig[áa]vel|do contrato)",
+    ),
+    ("apostilamento", r"apostilamento|\bapostilado\b"),
+    (
+        "aditivo",
+        # "podendo ser prorrogado" é cláusula de contrato novo, por isso o "fica" ou o começo
+        r"aditiv\w+|altera[çc][ãa]o (?:contratual|da cl[áa]usula)"
+        r"|^prorroga(?:[çc][ãa]o|d[ao])|ficam? prorrogad\w+"
+        r"|prorroga[çc][ãa]o (?:a partir|por \d+|d[ao]s? (?:prazos?|vig[êe]ncia))",
+    ),
     ("termo_de_fomento", r"termo (?:n[º°.]+ ?\d+ )?(?:\w+ )?de fomento"),
     ("termo_de_colaboracao", r"termo (?:n[º°.]+ ?\d+ )?(?:\w+ )?de colabora[çc][ãa]o"),
     ("outro", r"^(?:conv[êe]nio|acordo|termo n[º°.]+ ?\d+)|patroc[íi]nio|ata de registro"),
@@ -73,8 +93,16 @@ TAMANHO_DO_COMECO = 160
 TIPO_NO_VALOR = re.compile(
     r"\bValor (?:total|global) do (aditivo|apostilamento)\s*:", re.IGNORECASE
 )
-# muda um contrato que já existe, mas pode ser por aditivo ou por apostilamento
-MUDANCA = re.compile(r"reajuste|repactua[çc]|acr[ée]scimo|supress[ãa]o", re.IGNORECASE)
+# trata de um contrato que já existe, mas o extrato não diz por qual documento
+MUDANCA = re.compile(
+    r"reajuste|repactua[çc]|acr[ée]scimo|supress[ãa]o"
+    r"|(?P<acerto>termo (?:de )?(?:indeniza|ajustes? de contas))",
+    re.IGNORECASE,
+)
+# a FAS repete o objeto do contrato inteiro antes de dizer que é apostilamento
+OBJETO_DO_ATO = re.compile(
+    r"objeto d[oe] (?:presente )?(?:termo de )?(aditivo|apostilamento)", re.IGNORECASE
+)
 
 
 def extrair_tipo(cabecalho: str, objeto: str | None, texto: str = "") -> str | None:
@@ -84,14 +112,41 @@ def extrair_tipo(cabecalho: str, objeto: str | None, texto: str = "") -> str | N
     # "aditivo" também é produto químico: "Contrato nº 1 de aquisição de aditivo para concreto"
     if re.match(r"contrato n", objeto, re.IGNORECASE):
         return "contrato"
+    mudanca = MUDANCA.match(objeto)
+    if mudanca and mudanca["acerto"]:  # cita os aditivos do contrato, mas não é um deles
+        return None
     for trecho in (cabecalho, objeto[:TAMANHO_DO_COMECO]):
         for tipo, padrao in TIPOS:
             if re.search(padrao, trecho, re.IGNORECASE):
                 return tipo
-    no_valor = TIPO_NO_VALOR.search(texto)
-    if no_valor:
-        return no_valor[1].lower()
-    return None if MUDANCA.match(objeto) else "contrato"
+    declarado = TIPO_NO_VALOR.search(texto) or OBJETO_DO_ATO.search(objeto)
+    if declarado:
+        return declarado[1].lower()
+    return None if mudanca else "contrato"
+
+
+# "Mais 12 meses" e o valor novo aparecem em quase todo aditivo, então não dizem o que mudou
+MUDA_PRAZO = re.compile(
+    r"prorrog|dila[çc][ãa]o|(?:aditivo|termo) de renova[çc][ãa]o"
+    r"|renova[çc][ãa]o (?:contratual|d[aeo] (?:prazo|vig[êe]ncia|contrato)|e (?:ao )?reajuste)",
+    re.IGNORECASE,
+)
+MUDA_VALOR = re.compile(
+    r"ajustes? de valor|reajust|repactua|acr[ée]scimo|supress|reequil[íi]brio"
+    r"|(?:readequa|redu)[çc][ãa]o d[eo]s? valor|aditamento de valor",
+    re.IGNORECASE,
+)
+
+
+def extrair_tipo_de_alteracao(texto: str) -> str:
+    """O que o aditivo muda: "prazo", "valor", "prazo_e_valor" ou "outro".
+
+    "outro" quer dizer que o extrato não fala em prorrogar nem em mudar valor.
+    """
+    prazo, valor = MUDA_PRAZO.search(texto), MUDA_VALOR.search(texto)
+    if prazo and valor:
+        return "prazo_e_valor"
+    return "prazo" if prazo else "valor" if valor else "outro"
 
 
 N = r"n\s?[º°o.]*\s*[º°:]*\s*"  # nº, n°, n.º, Nº., n º
@@ -133,6 +188,10 @@ def extrair_numeros(tipo: str | None, bloco: Bloco, objeto: str) -> tuple[str | 
         comeco = objeto[:TAMANHO_DO_COMECO]
         trechos = (comeco, bloco.cabecalho, f"Contrato {rotulo}")
         return _primeiro_numero(NUMERO_DE_CONTRATO, *trechos), None
+
+    mudanca = MUDANCA.match(objeto)
+    if mudanca and mudanca["acerto"]:  # não tem número próprio; os que cita são de outros atos
+        return None, _primeiro_numero(NUMERO_DE_CONTRATO, objeto)
 
     for trecho in (objeto, bloco.cabecalho, f"aditivo {rotulo}"):
         achado = CONTRATO_BARRA_ADITIVO.search(trecho)

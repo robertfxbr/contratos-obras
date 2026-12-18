@@ -57,6 +57,13 @@ FIM_DO_NOME = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 
+# quando o diário muda de coluna, o título do ato vizinho cai dentro do nome
+TITULO_DO_VIZINHO = re.compile(
+    rf"(?:\.\s+|(?<=LTDA) )(?:{ORGAOS.pattern}).*$"
+    r"|\.?\s+(?:Torna p[úu]bl|PRAZOS\b|VALOR TOTAL\b).*$",
+    re.IGNORECASE | re.DOTALL,
+)
+
 # "ORGANIZAÇÃO DA SOCIEDADE CIVIL – NOME": o rótulo separa as secretarias da entidade
 ROTULO_OSC = re.compile(
     r"^.*Organiza[çc][ãa]o da Sociedade Civil(?:\s*[-–]?\s*OSC)?\s*[-–,:.]?\s*",
@@ -71,7 +78,7 @@ DE_EMPRESA = re.compile(
     r"|\b(?:ASSOCIA|INSTITUT|INTITUT|FUNDA[ÇC]|CENTRO|CASA|LAR|GRUPO|PROJETO|SOCIEDADE|FEDERA"
     r"|CONFEDERA|LIGA|UNI[ÃA]O|UNIVERSIDADE|FACULDADE|ESCOLA|COL[ÉE]GIO|HOSPITA|CL[ÍI]NICA|IGREJA"
     r"|PAR[ÓO]QUIA|CONSELHO|CLUBE|ACADEMIA|A[ÇC][ÃA]O|APAE|MITRA|PEQUENO|ORGANIZA|MOVIMENTO"
-    r"|N[ÚU]CLEO|REDE|ORDEM|ONG|CRUZ|BENEFICENTE|PROMO[ÇC]|ASSIST[ÊE]NCIA|SOCORRO|SESC|SENA[CI]"
+    r"|N[ÚU]CLEO|REDE|COLETIVO|ORDEM|ONG|CRUZ|BENEFICENTE|PROMO[ÇC]|ASSIST[ÊE]NCIA|SOCORRO|SESC|SENA[CI]"
     r"|SESI|ESTADO|MUNIC[ÍI]PIO|MINIST[ÉE]RIO|SECRETARIA|AG[ÊE]NCIA|BINACIONAL|BRASIL|PARAN[ÁA]\b"
     # ramo de atividade
     r"|EMPRESA|SERVI|COM[ÉE]RCI|MERCEARIA|IND[ÚU]STRI|ENGENHARIA|CONSTRU|PRODU[ÇC]|EVENTOS"
@@ -133,7 +140,7 @@ def separar_partes(texto: str) -> Partes:
         orgao = trecho.removesuffix(resto)
         resto = LIGACAO.sub("", resto, count=1)
     cnpj = normalizar_cnpj(resto)
-    nome = FIM_DO_NOME.sub("", resto).strip(" .,;–-") or None
+    nome = TITULO_DO_VIZINHO.sub("", FIM_DO_NOME.sub("", resto)).strip(" .,;–-") or None
     return Partes(
         orgao=orgao.strip(" .,;–-"),
         contratada=nome,

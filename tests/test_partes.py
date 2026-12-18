@@ -108,3 +108,17 @@ def test_quem_tem_cnpj_nao_e_tratado_como_pessoa_fisica():
     texto = f"Partes: {PREFEITURA}. FULANO DE TAL - CNPJ 11.222.333/0001-81 Objeto: x"
 
     assert not separar_partes(texto).pessoa_fisica
+
+
+@pytest.mark.parametrize(
+    ("depois_do_orgao", "contratada"),
+    [
+        ("ACME LTDA. CÂMARA MUNICIPAL DE CURITIBA - CMC", "ACME LTDA"),
+        ("ACME LTDA CÂMARA MUNICIPAL DE CURITIBA - CMC", "ACME LTDA"),
+        ("ACME LTDA. Torna público o contrato 18/2026", "ACME LTDA"),
+        ("ACME LTDA. VALOR TOTAL DA TAXA: R$ 1,00", "ACME LTDA"),
+    ],
+)
+def test_titulo_do_ato_vizinho_sai_do_nome(depois_do_orgao, contratada):
+    partes = separar_partes(f"Partes: {PREFEITURA}. {depois_do_orgao}. Objeto: x")
+    assert partes.contratada == contratada

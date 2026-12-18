@@ -17,8 +17,9 @@ from dataclasses import dataclass
 # Cabeçalho de página e títulos de seção, que caem no meio do extrato quando ele vira a página.
 RUIDO = re.compile(
     r"DI[ÁA]RIO OFICIAL ELETR[ÔO]NICO.*?P[áa]gina \d+(?: de \d+)?"
-    r"|(?:Contratos )?PROCURADORIA GERAL DO MUNIC[ÍI]PIO - PGM"
-    r"|Torna p[úu]blico Extratos de Contratos,(?: Conv[êe]nios,)? Acordos e outros Ajustes\.?",
+    r"|(?:(?:Contratos|Conv[êe]nios) )?PROCURADORIA GERAL DO MUNIC[ÍI]PIO - PGM"
+    r"|Torna p[úu]blico Extratos de Contratos,(?: Conv[êe]nios,)? Acordos e outros Ajustes\.?"
+    r"|Torna p[úu]blico Extratos de Conv[êe]nios, Acordos e outros Ajustes\.?",
     re.IGNORECASE | re.DOTALL,
 )
 

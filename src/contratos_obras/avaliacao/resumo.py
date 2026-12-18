@@ -19,12 +19,15 @@ def resumir(diarios: list[Diario], pasta: Path) -> str:
         extratos |= {bloco.digest: extrair(bloco) for bloco in fatiar(texto)}
 
     todos = extratos.values()
+    de_obra = [e for e in todos if tem_termo_de_obra(e.objeto)]
     linhas = [
         "| Medida | Quantidade |",
         "|---|---|",
         f"| Diários | {len(diarios)} |",
         f"| Extratos únicos | {len(todos)} |",
-        f"| Com termo de obra no objeto | {sum(tem_termo_de_obra(e.objeto) for e in todos)} |",
+        f"| Com termo de obra no objeto | {len(de_obra)} |",
+        f"| Com termo de obra, e que alteram outro contrato | "
+        f"{sum(e.altera_outro for e in de_obra)} |",
         f"| Valor é teto (Até R$) | {sum(e.valor_e_teto for e in todos)} |",
         f"| Parecem ser com pessoa física | {sum(e.pessoa_fisica for e in todos)} |",
     ]
