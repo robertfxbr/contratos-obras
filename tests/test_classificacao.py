@@ -113,17 +113,24 @@ def test_grava_rotulo_regra_e_deixa_nulo_sem_objeto(sessao):
     diario = Diario(
         data=date(2026, 8, 1), url_pdf="http://x/1.pdf", url_texto="http://x/1.txt", hash_texto="h"
     )
-    objetos = {"a": "Reforma de escola", "b": "Reforma de creche", "c": None}
+    objetos = {
+        "a": "Contrato nº 1 de reforma de escola",
+        "irmao": "Contrato nº 2 de reforma de escola",
+        "b": "Reforma de creche",
+        "c": None,
+    }
     sessao.add_all(
         Contrato(digest=d, diario=diario, objeto=o, valor_e_teto=False) for d, o in objetos.items()
     )
     sessao.flush()
 
-    classificar_contratos(sessao, {"a": "obra_nova"})
+    classificar_contratos(sessao, {objetos["a"]: "obra_nova"})
     sessao.flush()
 
     gravados = {c.digest: c for c in sessao.scalars(select(Contrato))}
-    assert (gravados["a"].categoria, gravados["a"].classificado_por) == ("obra_nova", "rotulo")
+    for digest in ("a", "irmao"):
+        contrato = gravados[digest]
+        assert (contrato.categoria, contrato.classificado_por) == ("obra_nova", "rotulo")
     assert gravados["b"].categoria == "reforma_manutencao"
     assert gravados["b"].classificado_por == "palavras-chave"
     assert gravados["c"].categoria is None

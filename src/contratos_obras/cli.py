@@ -200,7 +200,7 @@ def medir_classificador(opcoes: argparse.Namespace) -> int:
 def classificar(opcoes: argparse.Namespace) -> int:
     amostra, categorias = _rotulos_completos()
     with Session(criar_motor()) as sessao, sessao.begin():
-        classificar_contratos(sessao, {s.digest: categorias[s.n] for s in amostra})
+        classificar_contratos(sessao, {s.objeto: categorias[s.n] for s in amostra})
         sessao.flush()
         contagem = select(carga.Contrato.categoria, func.count()).group_by(carga.Contrato.categoria)
         por_categoria = {categoria: quantos for categoria, quantos in sessao.execute(contagem)}
