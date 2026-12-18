@@ -2,7 +2,7 @@
 
 API pública de consulta a contratos de obras da Prefeitura de Curitiba. Os contratos são extraídos do diário oficial, classificados com PLN e guardados em PostgreSQL.
 
-**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos e o banco, com busca textual. Ainda não há classificador nem API.
+**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos e o banco, com busca textual. O classificador está em andamento, descrito em [docs/fase-3.md](docs/fase-3.md), e ainda não há API.
 
 ## Fonte
 
@@ -29,7 +29,7 @@ python -m contratos_obras carregar
 python -m contratos_obras buscar "reforma de escola"
 ```
 
-A carga cria as tabelas e pode ser repetida: a segunda vez não insere nada. Com os diários de 2026 até 15/12, são 1.797 contratos e 1.662 aditivos, apostilamentos e rescisões, em tabelas separadas. **Não some as duas:** o valor do aditivo costuma ser o do contrato já alterado.
+A carga cria as tabelas e pode ser repetida: a segunda vez não insere nada. Com os diários de 2026 até 15/12, são 1.792 contratos e 1.667 aditivos, apostilamentos e rescisões, em tabelas separadas. **Não some as duas:** o valor do aditivo costuma ser o do contrato já alterado.
 
 Só 95 das alterações estão ligadas a um contrato, porque a maioria mexe em contrato de anos anteriores, fora da base. As regras e os limites estão em [docs/fase-2.md](docs/fase-2.md).
 

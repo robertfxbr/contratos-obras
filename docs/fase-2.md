@@ -16,8 +16,8 @@ O `carregar` cria as tabelas, se for preciso, e lê os diários que o `coletar` 
 | diarios | 186 | 0 |
 | orgaos | 13 | 0 |
 | empresas | 1855 | 0 |
-| contratos | 1797 | 0 |
-| aditivos | 1662 | 0 |
+| contratos | 1792 | 0 |
+| aditivos | 1667 | 0 |
 
 Outros 160 extratos parecem ser com pessoa física e ficam de fora.
 
@@ -32,11 +32,11 @@ Em `aditivos` entra tudo o que mexe num contrato existente: aditivo, apostilamen
 | Tipo | Quantidade | Quando |
 |---|---|---|
 | `prazo` | 749 | o extrato fala em prorrogar ou renovar |
-| `valor` | 472 | fala em reajuste, repactuação, acréscimo ou supressão |
-| `prazo_e_valor` | 286 | fala nos dois |
-| `outro` | 155 | não fala em nenhum, como na troca de gestor |
+| `valor` | 473 | fala em reajuste, repactuação, acréscimo ou supressão |
+| `prazo_e_valor` | 288 | fala nos dois |
+| `outro` | 157 | não fala em nenhum, como na troca de gestor |
 
-O plano previa três tipos. O quarto entrou porque 286 extratos mudam as duas coisas, e escolher uma delas esconderia a outra. O acerto desta coluna ainda não foi medido contra casos conferidos.
+O plano previa três tipos. O quarto entrou porque 288 extratos mudam as duas coisas, e escolher uma delas esconderia a outra. O acerto desta coluna ainda não foi medido contra casos conferidos.
 
 ## Ligação entre aditivo e contrato
 
@@ -48,8 +48,8 @@ No nome da contratada, a comparação aceita erro de digitação e nome mais com
 
 | Medida | Quantidade |
 |---|---|
-| Aditivos, apostilamentos e rescisões | 1662 |
-| Citam o número do contrato original | 1591 |
+| Aditivos, apostilamentos e rescisões | 1667 |
+| Citam o número do contrato original | 1596 |
 | Ligados a um contrato da base | 95 |
 
 **São poucos porque a base só tem 2026.** A maioria altera contrato de anos anteriores, que não foi coletado. O número original fica guardado em `contrato_original`, e as ligações são refeitas a cada carga. Se diários mais antigos entrarem depois, os aditivos se ligam sozinhos.
@@ -79,7 +79,7 @@ O que ela não faz: "pavimentar" não encontra "pavimentação", e erro de digit
 
 ## O que a carga mostrou da extração
 
-Ao procurar contratos publicados depois do próprio aditivo, apareceram três. Eram uma prorrogação, uma extinção e um acerto de contas, lidos como contrato novo. A regra do tipo foi corrigida, e 29 extratos do ano passaram de contrato para alteração. Os 43 casos do gabarito continuam certos, mas nenhum deles tinha esse formato: a medição da Fase 1 não teria mostrado o erro.
+Ao procurar contratos publicados depois do próprio aditivo, apareceram três. Eram uma prorrogação, uma extinção e um acerto de contas, lidos como contrato novo. A regra do tipo foi corrigida. Na Fase 3, o sorteio para rotular achou mais cinco, escritos com erro no diário, como "Adirtivo" e "Termo de Extição". Ao todo, 34 extratos do ano passaram de contrato para alteração. Os 43 casos do gabarito continuam certos, mas nenhum deles tinha esse formato: a medição da Fase 1 não teria mostrado o erro.
 
 ## Limites conhecidos
 
