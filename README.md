@@ -40,9 +40,9 @@ python -m contratos_obras classificar
 python -m contratos_obras medir-classificador
 ```
 
-Cada contrato vira `obra_nova`, `reforma_manutencao`, `infraestrutura_viaria`, `projeto_engenharia` ou `nao_obra`. Uma regra de palavras-chave concorreu com TF-IDF e regressão logística. Ela teve F1 macro de 0,81 no teste, contra 0,75. A diferença cabe no acaso, e ficou a regra por ser mais simples.
+Cada contrato vira `obra_nova`, `reforma_manutencao`, `infraestrutura_viaria`, `projeto_engenharia` ou `nao_obra`. Uma regra de palavras-chave concorreu com TF-IDF e regressão logística. Ela teve F1 macro de 0,82 no teste, contra 0,73. A diferença cabe no acaso, e ficou a regra por ser mais simples.
 
-**Os rótulos foram dados por um modelo de linguagem, o Claude, sem conferência humana.** A nota mede a concordância com ele. O mesmo modelo escreveu a regra, o que a favorece na comparação. A categoria mais fraca é `obra_nova`, com F1 de 0,50 em 8 casos.
+**Os rótulos foram dados por um modelo de linguagem, o Claude.** Uma pessoa conferiu 53 dos 282 e, antes de ver o rótulo, concordou em 26. Os outros 229 não têm conferência humana. O mesmo modelo escreveu a regra, o que a favorece na comparação. A categoria mais fraca é `obra_nova`, com F1 de 0,53 em 7 casos.
 
 O relatório completo está em [avaliacao/classificacao.md](avaliacao/classificacao.md), e as decisões em [docs/fase-3.md](docs/fase-3.md).
 

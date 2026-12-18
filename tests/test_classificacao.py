@@ -85,6 +85,7 @@ def test_medir_escreve_o_relatorio_e_reprova_abaixo_do_minimo(tmp_path, monkeypa
     monkeypatch.setattr(cli, "ROTULOS", AVALIACAO / "rotulos.csv")
     monkeypatch.setattr(cli, "AMOSTRA_DE_ROTULOS", AVALIACAO / "rotulos_amostra.jsonl")
     monkeypatch.setattr(cli, "RELATORIO_DA_CLASSIFICACAO", tmp_path / "r.md")
+    monkeypatch.setattr(cli, "ROTULOS_CONFERIDOS", tmp_path / "nenhum.jsonl")
 
     assert cli.main(["medir-classificador", "--escrever", "--minimo", "0.99"]) == 1
 
