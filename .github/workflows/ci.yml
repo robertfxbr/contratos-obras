@@ -53,3 +53,6 @@ jobs:
 
       - name: Acerto da extração no gabarito
         run: python -m contratos_obras avaliar --minimo 0.9
+
+      - name: F1 macro do classificador
+        run: python -m contratos_obras medir-classificador --minimo 0.78

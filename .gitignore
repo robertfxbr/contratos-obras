@@ -17,10 +17,6 @@ dados/
 avaliacao/amostra.jsonl
 avaliacao/conferencia.html
 
-# a planilha de rótulos entra quando estiver preenchida e relida, pelo mesmo motivo
-avaliacao/rotulos.csv
-avaliacao/rotulos_amostra.jsonl
-
 # senhas e configuração local
 .env
 
