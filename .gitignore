@@ -12,6 +12,11 @@ htmlcov/
 # diários baixados: qualquer pessoa refaz com o comando do README
 dados/
 
+# a amostra só entra no repositório depois de conferida, já dentro do gabarito: até lá pode ter
+# nome de pessoa física que a regra não reconheceu
+avaliacao/amostra.jsonl
+avaliacao/conferencia.html
+
 # senhas e configuração local
 .env
 

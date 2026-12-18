@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Conferência da extração</title>
+<style>
+  :root { --fundo: #f6f4ef; --papel: #fffdf8; --tinta: #24302c; --suave: #66736d;
+          --linha: #d9d5ca; --ok: #2f6b4f; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--tinta); background: var(--fundo); }
+  header { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 16px;
+           align-items: center; padding: 12px 16px; background: var(--papel);
+           border-bottom: 1px solid var(--linha); }
+  h1 { margin: 0; font-size: 1.1rem; }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px; }
+  button { font: inherit; padding: 8px 14px; border: 1px solid var(--ok); border-radius: 6px;
+           color: #fff; background: var(--ok); cursor: pointer; }
+  button.leve { color: var(--ok); background: transparent; }
+  button:disabled { opacity: .4; cursor: default; }
+  :focus-visible { outline: 3px solid #d9962f; outline-offset: 2px; }
+  #caso { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 800px) { #caso { grid-template-columns: minmax(0, 1fr); } }
+  .texto { padding: 16px; background: var(--papel); border: 1px solid var(--linha); border-radius: 6px;
+           overflow-wrap: anywhere; }
+  @media (min-width: 801px) {
+    #caso > :first-child { position: sticky; top: 84px; align-self: start; max-height: calc(100vh - 100px);
+                           overflow-y: auto; }
+  }
+  .antes { color: var(--suave); }
+  label { display: block; margin-bottom: 10px; font-size: .9rem; color: var(--suave); }
+  input:not([type=checkbox]), textarea { display: block; width: 100%; padding: 7px 9px; font: inherit;
+           color: var(--tinta); background: var(--papel); border: 1px solid var(--linha); border-radius: 6px; }
+  .mudou { border-color: #d9962f !important; }
+  label.marca { display: flex; gap: 8px; align-items: center; color: var(--tinta); font-size: 1rem; }
+  .marca input { width: 20px; height: 20px; }
+  .dica { margin: 0 0 16px; color: var(--suave); }
+</style>
+<header>
+  <h1>Conferência da extração</h1>
+  <span id="andamento" aria-live="polite"></span>
+  <button class="leve" id="anterior">Anterior</button>
+  <button class="leve" id="proximo">Próximo</button>
+  <button id="baixar">Baixar gabarito.jsonl</button>
+</header>
+<main>
+  <p class="dica">Compare cada campo com o texto. Apague o que o texto não diz e corrija o que estiver
+    errado. Data em AAAA-MM-DD, valor como 1234.56. O que você fizer fica salvo neste navegador.</p>
+  <div id="caso"></div>
+</main>
+<script>
+const { campos, casos } = __DADOS__;
+const CHAVE = "conferencia-contratos-obras";
+const SIM_OU_NAO = ["pessoa_fisica", "valor_e_teto"];
+const DICAS = {
+  objeto: "texto depois de “Objeto:”, até o próximo rótulo",
+  tipo: "contrato, aditivo, apostilamento, rescisao, termo_de_fomento, termo_de_colaboracao, outro",
+  contrato_original: "só em aditivo, apostilamento e rescisão",
+  cnpj: "da contratada, só números",
+  pessoa_fisica: "a contratada é gente, e não empresa ou entidade",
+  modalidade: "pregao, concorrencia, chamamento_publico, inexigibilidade, dispensa, credenciamento, concurso",
+  data_assinatura: "só se o rótulo falar em assinatura",
+  valor: "valor global depois do ato; mensal e ajuste não contam",
+  valor_e_teto: "o texto diz “até R$”",
+};
+let salvo = JSON.parse(localStorage.getItem(CHAVE) || "{}");
+let atual = 0;
+
+// o que a pessoa corrigiu vale mais; depois o gabarito que já existia; por fim a extração
+const respostas = (caso) => ({ ...caso.extraido, ...caso.esperado, ...salvo[caso.id]?.campos });
+const conferido = (caso) => Boolean(salvo[caso.id]?.conferido);
+
+function guardar(caso, mudanca) {
+  const antes = salvo[caso.id] || { campos: {}, conferido: false };
+  salvo[caso.id] = { ...antes, ...mudanca, campos: { ...antes.campos, ...mudanca.campos } };
+  localStorage.setItem(CHAVE, JSON.stringify(salvo));
+  mostrarAndamento();
+}
+
+function criar(nome, propriedades = {}, ...filhos) {
+  const elemento = Object.assign(document.createElement(nome), propriedades);
+  elemento.append(...filhos);
+  return elemento;
+}
+
+function mostrarAndamento() {
+  const feitos = casos.filter(conferido).length;
+  andamento.textContent = `Caso ${atual + 1} de ${casos.length}. Conferidos: ${feitos}.`;
+  anterior.disabled = atual === 0;
+  proximo.disabled = atual === casos.length - 1;
+  baixar.disabled = feitos === 0;
+}
+
+function campoDoFormulario(caso, campo) {
+  const valor = respostas(caso)[campo];
+  if (SIM_OU_NAO.includes(campo)) {
+    const caixa = criar("input", { type: "checkbox", checked: Boolean(valor) });
+    caixa.onchange = () => guardar(caso, { campos: { [campo]: caixa.checked } });
+    const dica = DICAS[campo] ? ` (${DICAS[campo]})` : "";
+    return criar("label", { className: "marca" }, caixa, campo + dica);
+  }
+  const entrada = criar(campo === "objeto" ? "textarea" : "input", { value: valor ?? "" });
+  if (campo === "objeto") entrada.rows = 7;
+  entrada.oninput = () => {
+    const novo = entrada.value.trim() || null;
+    entrada.classList.toggle("mudou", novo !== (caso.extraido[campo] ?? null));
+    guardar(caso, { campos: { [campo]: novo } });
+  };
+  entrada.classList.toggle("mudou", (valor ?? null) !== (caso.extraido[campo] ?? null));
+  const dica = DICAS[campo] ? `: ${DICAS[campo]}` : "";
+  return criar("label", {}, campo + dica, entrada);
+}
+
+function mostrar() {
+  const caso = casos[atual];
+  const marca = criar("input", { type: "checkbox", checked: conferido(caso) });
+  marca.onchange = () => guardar(caso, { conferido: marca.checked });
+  const texto = criar("div", { className: "texto" });
+  if (caso.cabecalho) texto.append(criar("p", { className: "antes" }, caso.cabecalho));
+  texto.append(caso.texto);
+  const fonte = criar("a", { href: caso.fonte, target: "_blank", rel: "noreferrer" }, "Abrir o diário");
+  const formulario = criar("div", {}, ...campos.map((campo) => campoDoFormulario(caso, campo)),
+    criar("label", { className: "marca" }, marca, criar("strong", {}, "Conferi este caso")));
+  document.getElementById("caso").replaceChildren(
+    criar("div", {}, criar("p", {}, `${caso.id} · `, fonte), texto), formulario);
+  mostrarAndamento();
+}
+
+function mudarPara(indice) { atual = indice; mostrar(); scrollTo(0, 0); }
+anterior.onclick = () => mudarPara(atual - 1);
+proximo.onclick = () => mudarPara(atual + 1);
+
+baixar.onclick = () => {
+  // caso sem a marca sai só com o que o gabarito antigo já tinha, para não virar resposta certa
+  const linhas = casos.map((caso) => JSON.stringify({
+    id: caso.id, fonte: caso.fonte, texto: caso.texto, cabecalho: caso.cabecalho,
+    esperado: conferido(caso) ? respostas(caso) : caso.esperado,
+  }));
+  const arquivo = new Blob([linhas.join("\n") + "\n"], { type: "application/jsonl" });
+  const link = criar("a", { href: URL.createObjectURL(arquivo), download: "gabarito.jsonl" });
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+mostrar();
+</script>
+</html>
