@@ -23,11 +23,14 @@ def sem_numeros(objeto: str) -> str:
     return " ".join(p for p in chave(objeto).lower().split() if not re.search(r"\d", p))
 
 
-def agrupar(objetos: list[str]) -> list[int]:
-    """O número do grupo de cada objeto. Se A parece com B e B com C, os três ficam juntos."""
-    vetorizador = TfidfVectorizer(
+def criar_vetorizador() -> TfidfVectorizer:
+    return TfidfVectorizer(
         ngram_range=(1, 2), sublinear_tf=True, token_pattern=r"\S+", preprocessor=sem_numeros
     )
-    vetores = vetorizador.fit_transform(objetos)
+
+
+def agrupar(objetos: list[str]) -> list[int]:
+    """O número do grupo de cada objeto. Se A parece com B e B com C, os três ficam juntos."""
+    vetores = criar_vetorizador().fit_transform(objetos)
     parecidos = (vetores @ vetores.T) >= SEMELHANCA
     return connected_components(parecidos, directed=False)[1].tolist()

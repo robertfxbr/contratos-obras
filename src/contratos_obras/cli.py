@@ -7,6 +7,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+import uvicorn
 from sqlalchemy import func, select
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
@@ -210,6 +211,11 @@ def classificar(opcoes: argparse.Namespace) -> int:
     return 0
 
 
+def servir(opcoes: argparse.Namespace) -> int:
+    uvicorn.run("contratos_obras.api.app:criar_app", factory=True, port=opcoes.porta)
+    return 0
+
+
 def main(argumentos: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="contratos_obras")
     parser.add_argument("--dados", type=Path, default=DADOS, help="pasta dos arquivos baixados")
@@ -278,6 +284,10 @@ def main(argumentos: list[str] | None = None) -> int:
 
     p = comandos.add_parser("classificar", help="grava a categoria dos contratos no banco")
     p.set_defaults(executar=classificar)
+
+    p = comandos.add_parser("servir", help="sobe a API nesta máquina")
+    p.add_argument("--porta", type=int, default=8000)
+    p.set_defaults(executar=servir)
 
     opcoes = parser.parse_args(argumentos)
     try:
