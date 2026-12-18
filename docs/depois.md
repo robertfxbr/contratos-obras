@@ -4,6 +4,7 @@
 - Embeddings na busca e nos contratos semelhantes
 - Outras cidades
 - Diários de anos anteriores, para ligar mais aditivos ao contrato original
+- Conferência humana dos rótulos, e uma amostra nova para poder corrigir a regra pelos erros vistos no teste
 - Painel próprio
 - Login
 - Extração com modelo de linguagem

@@ -2,7 +2,7 @@
 
 API pública de consulta a contratos de obras da Prefeitura de Curitiba. Os contratos são extraídos do diário oficial, classificados com PLN e guardados em PostgreSQL.
 
-**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos e o banco, com busca textual. O classificador está em andamento, descrito em [docs/fase-3.md](docs/fase-3.md), e ainda não há API.
+**Em construção.** Pronto até aqui: a coleta dos diários, a extração dos campos, o banco com busca textual e a classificação. Ainda não há API.
 
 ## Fonte
 
@@ -33,7 +33,20 @@ A carga cria as tabelas e pode ser repetida: a segunda vez não insere nada. Com
 
 Só 95 das alterações estão ligadas a um contrato, porque a maioria mexe em contrato de anos anteriores, fora da base. As regras e os limites estão em [docs/fase-2.md](docs/fase-2.md).
 
-## Avaliação
+## Classificação
+
+```bash
+python -m contratos_obras classificar
+python -m contratos_obras medir-classificador
+```
+
+Cada contrato vira `obra_nova`, `reforma_manutencao`, `infraestrutura_viaria`, `projeto_engenharia` ou `nao_obra`. Uma regra de palavras-chave concorreu com TF-IDF e regressão logística. Ela teve F1 macro de 0,81 no teste, contra 0,75. A diferença cabe no acaso, e ficou a regra por ser mais simples.
+
+**Os rótulos foram dados por um modelo de linguagem, o Claude, sem conferência humana.** A nota mede a concordância com ele. O mesmo modelo escreveu a regra, o que a favorece na comparação. A categoria mais fraca é `obra_nova`, com F1 de 0,50 em 8 casos.
+
+O relatório completo está em [avaliacao/classificacao.md](avaliacao/classificacao.md), e as decisões em [docs/fase-3.md](docs/fase-3.md).
+
+## Avaliação da extração
 
 ```bash
 python -m contratos_obras avaliar
