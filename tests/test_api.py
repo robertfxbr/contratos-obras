@@ -88,7 +88,7 @@ def ids(motor):
 
 @pytest.fixture(scope="module")
 def api(motor, ids):
-    return TestClient(criar_app(motor, por_minuto=10_000))
+    return TestClient(criar_app(motor, por_minuto=10_000, excel_por_minuto=10_000))
 
 
 def achados(api, ids, filtros: str) -> set[str]:
@@ -262,6 +262,8 @@ def test_planilha_nao_vira_formula_e_aceita_vazio(api):
     celulas = abrir(api.get("/contratos.xlsx?categoria=nao_obra"))["Contratos"][2]
     (objeto,) = [c for c in celulas if str(c.value).startswith("=1+1")]
     assert objeto.data_type == "s"
+    (publicado_em,) = [c for c in celulas if c.is_date]
+    assert publicado_em.value.date() == date(2026, 3, 10)
     assert abrir(api.get("/contratos.xlsx?busca=hospital"))["Contratos"].max_row == 1
 
 
@@ -302,6 +304,14 @@ def test_limite_de_pedidos(motor, ids):
     barrado = next(r for r in (api.get("/resumo") for _ in range(5)) if r.status_code == 429)
     assert 1 <= int(barrado.headers["retry-after"]) <= 60
     assert api.get("/saude").status_code == 200
+
+
+def test_excel_tem_limite_proprio(motor, ids):
+    api = TestClient(criar_app(motor, por_minuto=10_000, excel_por_minuto=1))
+    respostas = [api.get("/contratos.xlsx") for _ in range(4)]
+    barrado = next(r for r in respostas if r.status_code == 429)
+    assert barrado.json()["detail"] == "limite de 1 planilhas por minuto"
+    assert api.get("/contratos").status_code == 200  # as consultas continuam
 
 
 def test_limite_conta_por_endereco_e_zera_no_minuto_seguinte():

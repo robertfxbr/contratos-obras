@@ -4,52 +4,47 @@ from __future__ import annotations
 
 from io import BytesIO
 
-from openpyxl import Workbook
-from openpyxl.cell import WriteOnlyCell
-from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
-from openpyxl.styles import Font
+from xlsxwriter import Workbook
 
 from contratos_obras.api.esquemas import AVISO_DE_VALORES, ContratoResumido, Filtros
 
 LIMITE = 2000
 LARGURAS = {"objeto": 80, "orgao": 32, "contratada": 40, "categoria": 22, "diario": 40}
+OPCOES = {
+    "in_memory": True,
+    "strings_to_formulas": False,  # texto que começa com "=" não pode virar fórmula
+    "strings_to_urls": False,  # o Excel aceita um número limitado de links por aba
+    "default_date_format": "yyyy-mm-dd",
+}
 
 
 def gerar(contratos: list[ContratoResumido], filtros: Filtros, total: int) -> bytes:
-    arquivo = Workbook(write_only=True)
-    aba = arquivo.create_sheet("Contratos")
-
-    def celula(valor, *, negrito: bool = False) -> WriteOnlyCell:
-        if not isinstance(valor, str):
-            return WriteOnlyCell(aba, value=valor)
-        feita = WriteOnlyCell(aba, value=ILLEGAL_CHARACTERS_RE.sub("", valor))
-        feita.data_type = "s"  # texto que começa com "=" não pode virar fórmula
-        if negrito:
-            feita.font = Font(bold=True)
-        return feita
-
-    colunas = list(ContratoResumido.model_fields)
-    for posicao, coluna in enumerate(colunas):
-        aba.column_dimensions[chr(ord("A") + posicao)].width = LARGURAS.get(coluna, 16)
-    aba.freeze_panes = "A2"
-    aba.append([celula(coluna, negrito=True) for coluna in colunas])
-    for contrato in contratos:
-        linha = contrato.model_dump() | {"valor_e_teto": "sim" if contrato.valor_e_teto else "não"}
-        aba.append([celula(linha[coluna]) for coluna in colunas])
-
-    sobre = arquivo.create_sheet("Sobre")
-    sobre.column_dimensions["A"].width = 24
-    sobre.column_dimensions["B"].width = 100
-    usados = filtros.model_dump(mode="json", exclude_none=True)
-    for nome, valor in [
-        ("Contratos encontrados", total),
-        ("Contratos na planilha", len(contratos)),
-        *((f"Filtro: {nome}", str(valor)) for nome, valor in usados.items()),
-        ("Valores", AVISO_DE_VALORES),
-        ("Fonte", "Diário Oficial de Curitiba, pelo Querido Diário (queridodiario.ok.org.br)"),
-    ]:
-        sobre.append([celula(nome, negrito=True), celula(valor)])
-
     saida = BytesIO()
-    arquivo.save(saida)
+    with Workbook(saida, OPCOES) as arquivo:
+        negrito = arquivo.add_format({"bold": True})
+
+        aba = arquivo.add_worksheet("Contratos")
+        colunas = list(ContratoResumido.model_fields)
+        for posicao, coluna in enumerate(colunas):
+            aba.set_column(posicao, posicao, LARGURAS.get(coluna, 16))
+        aba.freeze_panes(1, 0)
+        aba.write_row(0, 0, colunas, negrito)
+        for linha, contrato in enumerate(contratos, start=1):
+            valores = dict(contrato)
+            valores["valor_e_teto"] = "sim" if contrato.valor_e_teto else "não"
+            aba.write_row(linha, 0, [valores[coluna] for coluna in colunas])
+
+        sobre = arquivo.add_worksheet("Sobre")
+        sobre.set_column(0, 0, 24, negrito)
+        sobre.set_column(1, 1, 100)
+        usados = filtros.model_dump(mode="json", exclude_none=True)
+        informacoes = [
+            ("Contratos encontrados", total),
+            ("Contratos na planilha", len(contratos)),
+            *((f"Filtro: {nome}", str(valor)) for nome, valor in usados.items()),
+            ("Valores", AVISO_DE_VALORES),
+            ("Fonte", "Diário Oficial de Curitiba, pelo Querido Diário (queridodiario.ok.org.br)"),
+        ]
+        for linha, informacao in enumerate(informacoes):
+            sobre.write_row(linha, 0, informacao)
     return saida.getvalue()

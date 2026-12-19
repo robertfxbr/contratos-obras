@@ -63,24 +63,37 @@ def achar(sessao: Session, id_do_contrato: int) -> Contrato:
     return contrato
 
 
-def criar_app(motor: Engine | None = None, por_minuto: int | None = None) -> FastAPI:
+def criar_app(
+    motor: Engine | None = None,
+    por_minuto: int | None = None,
+    excel_por_minuto: int | None = None,
+) -> FastAPI:
     app = FastAPI(title="Contratos de obras de Curitiba", version="1.0.0", description=DESCRICAO)
     # o próprio Postgres recusa escrita nestas conexões
     app.state.motor = (motor or criar_motor()).execution_options(postgresql_readonly=True)
     app.state.indice = Indice()
     limite = Limite(por_minuto or int(os.environ.get("LIMITE_POR_MINUTO", "60")))
+    # uma planilha completa custa muitas vezes o que custa uma consulta
+    limite_do_excel = Limite(
+        excel_por_minuto or int(os.environ.get("LIMITE_EXCEL_POR_MINUTO", "6"))
+    )
 
     @app.middleware("http")
     async def limitar(pedido: Request, seguir):
         # a hospedagem consulta /saude o tempo todo
         if pedido.url.path != "/saude":
-            espera = limite.espera(pedido.client.host if pedido.client else "")
-            if espera:
-                return JSONResponse(
-                    {"detail": f"limite de {limite.por_minuto} pedidos por minuto"},
-                    status_code=429,
-                    headers={"Retry-After": str(espera)},
-                )
+            endereco = pedido.client.host if pedido.client else ""
+            limites = {"pedidos": limite}
+            if pedido.url.path == "/contratos.xlsx":
+                limites["planilhas"] = limite_do_excel
+            for nome, aplicado in limites.items():
+                espera = aplicado.espera(endereco)
+                if espera:
+                    return JSONResponse(
+                        {"detail": f"limite de {aplicado.por_minuto} {nome} por minuto"},
+                        status_code=429,
+                        headers={"Retry-After": str(espera)},
+                    )
         return await seguir(pedido)
 
     @app.exception_handler(OperationalError)
@@ -115,7 +128,10 @@ def criar_app(motor: Engine | None = None, por_minuto: int | None = None) -> Fas
         responses={200: {"content": {TIPO_XLSX: {}}, "description": "Planilha do Excel"}},
     )
     def exportar(filtros: Annotated[Filtros, Query()], sessao: Sessao) -> Response:
-        """Os mesmos filtros da lista, até 2.000 linhas. A aba "Sobre" diz quantos foram achados."""
+        """Os mesmos filtros da lista, até 2.000 linhas e 6 planilhas por minuto.
+
+        A aba "Sobre" diz quantos contratos foram achados.
+        """
         achados = consultas.listar(sessao, filtros, pular=0, quantos=planilha.LIMITE)
         conteudo = planilha.gerar(
             [ContratoResumido.de_contrato(c) for c in achados],

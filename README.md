@@ -62,7 +62,7 @@ curl "http://localhost:8000/resumo?categoria=infraestrutura_viaria"
 curl -o obras.xlsx "http://localhost:8000/contratos.xlsx?categoria=obra_nova"
 ```
 
-A API só lê. Ela separa valor fechado de teto e aceita 60 pedidos por minuto de cada endereço. **Nenhum valor prova pagamento:** o diário publica o contrato, e não o gasto. Os endpoints, as decisões e os limites estão em [docs/fase-4.md](docs/fase-4.md).
+A API só lê. Ela separa valor fechado de teto e aceita 60 pedidos por minuto de cada endereço, dos quais até 6 planilhas. **Nenhum valor prova pagamento:** o diário publica o contrato, e não o gasto. Os endpoints, as decisões e os limites estão em [docs/fase-4.md](docs/fase-4.md).
 
 ## Avaliação da extração
 

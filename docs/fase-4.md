@@ -43,6 +43,8 @@ O número sozinho não serve. O 27757 aparece em dois serviços diferentes, e o 
 - **Semelhantes ficam na memória.** São menos de dois mil objetos, e refazer os vetores é rápido. O índice se refaz quando a base muda.
 - **Excel com no máximo 2.000 linhas.** A aba "Sobre" diz quantos contratos foram achados e quantos couberam. Texto do diário que comece com `=` fica como texto, e não vira fórmula.
 - **60 pedidos por minuto e por endereço.** `LIMITE_POR_MINUTO` muda o número. `/saude` fica fora do limite, porque a hospedagem a consulta o tempo todo.
+- **6 planilhas por minuto e por endereço.** Uma planilha completa gasta muito mais processador que uma consulta, e com o limite geral um visitante só ocuparia mais da metade de um núcleo. `LIMITE_EXCEL_POR_MINUTO` muda o número. A planilha também conta no limite geral.
+- **XlsxWriter no lugar do openpyxl.** A planilha sai igual, célula a célula, com menos da metade do processador. O openpyxl ficou só nos testes, para abrir o arquivo e conferir.
 - **Rótulo vale para objetos iguais.** O sorteio pegou um de cada grupo de objetos que só diferem em números, e o irmão recebia a regra automática. Agora recebe o rótulo. Com isso, 326 contratos têm categoria vinda de rótulo. A nota do classificador não muda, porque ela é medida só na regra.
 
 ## Testes
